@@ -1,4 +1,3 @@
-import { createClient } from "@/lib/supabase/server";
 import { Suspense } from "react";
 import Link from "next/link";
 import { EnvVarWarning } from "@/components/env-var-warning";
@@ -6,33 +5,9 @@ import { AuthButton } from "@/components/auth-button";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { hasEnvVars } from "@/lib/utils";
 import UpcomingEvents from "@/components/UpcomingEvents";
+import OnboardingAlert from "@/components/onboarding-alert";
 
-export default async function Home() {
-  const supabase = await createClient();
-
-  // 1. Get User
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  let isProfileComplete = false;
-
-  // 2. Check Profile (Only if logged in)
-  if (user) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("full_name, phone, college_name")
-      .eq("id", user.id)
-      .single();
-
-    isProfileComplete = !!(
-      profile &&
-      profile.full_name &&
-      profile.phone &&
-      profile.college_name
-    );
-  }
-
+export default function Home() {
   return (
     <main className="min-h-screen flex flex-col items-center bg-background text-foreground">
       <div className="flex-1 w-full flex flex-col gap-10 items-center">
@@ -56,17 +31,10 @@ export default async function Home() {
           </div>
         </nav>
 
-        {/* 🚨 ONBOARDING ALERT (Optional) */}
-        {user && !isProfileComplete && (
-          <div className="w-full bg-yellow-100 dark:bg-yellow-900/30 border-b border-yellow-200 dark:border-yellow-800 p-4 text-center text-sm">
-            <p className="text-yellow-800 dark:text-yellow-200">
-              ⚠️ Your profile is incomplete. You won't be able to register for events until you finish setup.
-              <Link href="/onboarding" className="font-bold underline ml-2 hover:text-yellow-900">
-                Complete Setup Now &rarr;
-              </Link>
-            </p>
-          </div>
-        )}
+        {/* LAZY CHECK: Runs in parallel without blocking the page */}
+        <Suspense fallback={null}>
+          <OnboardingAlert />
+        </Suspense>
 
         {/* HERO / EVENTS SECTION */}
         <section className="w-full max-w-5xl px-5 flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -88,7 +56,7 @@ export default async function Home() {
 
         {/* FOOTER */}
         <footer className="w-full flex flex-col md:flex-row items-center justify-between border-t border-t-foreground/10 max-w-5xl mx-auto p-8 text-xs text-muted-foreground gap-4">
-          <p>Powered by Supabase & DCG Tech Team</p>
+          <p>Powered by DCG Tech Team</p>
           <ThemeSwitcher />
         </footer>
       </div>

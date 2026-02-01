@@ -24,8 +24,7 @@ export default async function ProtectedLayout({
     return redirect("/auth/login");
   }
 
-  // 🗑️ REMOVED: Profile Check
-  // The user is now free to access the dashboard even with an incomplete profile.
+  // The user is free to access the dashboard even with an incomplete profile.
   // The check will happen in 'app/register/check-onboarding.ts' when they try to register.
 
   return (

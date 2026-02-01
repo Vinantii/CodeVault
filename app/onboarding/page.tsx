@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 export default function OnboardingPage() {
   const supabase = createClient();
   const router = useRouter();
+  const [loading, setLoading] = useState(false);
 
   const [form, setForm] = useState({
     full_name: "",
@@ -17,45 +18,50 @@ export default function OnboardingPage() {
   });
 
   const submit = async () => {
-    const {
-      data: { user },
-      error: userError,
-    } = await supabase.auth.getUser();
+    setLoading(true);
 
-    console.log("USER:", user);
-    console.log("USER ERROR:", userError);
+    // 1. Get Current User
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
 
-    if (!user) {
+    if (authError || !user) {
       alert("User not logged in");
+      setLoading(false);
       return;
     }
 
+    // 2. Validate inputs (Database requires full_name)
+    if (!form.full_name.trim()) {
+      alert("Full Name is required");
+      setLoading(false);
+      return;
+    }
+
+    // 3. CREATE OR UPDATE PROFILE
+    // We use .upsert() because the row likely doesn't exist yet.
     const { data, error } = await supabase
       .from("profiles")
-      .update({
+      .upsert({
+        id: user.id, // ⚠️ CRITICAL: Must match the Auth User ID
         full_name: form.full_name,
         phone: form.phone,
         college_name: form.college_name,
         department: form.department,
         year_of_study: form.year_of_study,
+        role: 'user', // Default role
+        // updated_at: new Date().toISOString(), // Uncomment if you have this column
       })
-      .eq("id", user.id)
-      .select(); // 👈 IMPORTANT
-
-    console.log("UPDATE RESULT:", data);
-    console.log("UPDATE ERROR:", error);
+      .select();
 
     if (error) {
+      console.error("Onboarding Error:", error);
       alert(error.message);
+      setLoading(false);
       return;
     }
 
-    if (!data || data.length === 0) {
-      alert("No rows updated — check RLS");
-      return;
-    }
-
-    router.push("/post-auth");
+    // 4. Success Redirect
+    router.push("/");
+    router.refresh(); // Refresh to update the Home Page alert
   };
 
   return (
@@ -63,20 +69,22 @@ export default function OnboardingPage() {
       <h1 className="text-2xl font-bold">Complete your profile</h1>
 
       {Object.keys(form).map((key) => (
-        <input
-          key={key}
-          placeholder={key.replace("_", " ")}
-          className="border p-2 w-full"
-          value={(form as any)[key]}
-          onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-        />
+        <div key={key}>
+          <input
+            placeholder={key.replace("_", " ")}
+            className="border p-2 w-full capitalize rounded"
+            value={(form as any)[key]}
+            onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+          />
+        </div>
       ))}
 
       <button
         onClick={submit}
-        className="bg-black text-white px-4 py-2 rounded"
+        disabled={loading}
+        className="bg-black text-white px-4 py-2 rounded w-full hover:bg-gray-800 disabled:opacity-50"
       >
-        Save & Continue
+        {loading ? "Creating Profile..." : "Save & Continue"}
       </button>
     </div>
   );
