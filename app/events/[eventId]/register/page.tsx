@@ -1,17 +1,15 @@
 import { Suspense } from "react";
-import { unstable_noStore as noStore } from "next/cache";
 import RegisterLoader from "./RegisterLoader";
 
-export default function RegisterPage({
-  params,
-}: {
+export default async function RegisterPage(props: {
   params: Promise<{ eventId: string }>;
 }) {
-  noStore();
+  const params = await props.params;
+  const eventId = params.eventId;
 
   return (
-    <Suspense fallback={<div>Loading registration…</div>}>
-      <RegisterLoader params={params} />
+    <Suspense fallback={<div className="flex items-center justify-center min-h-[50vh]">Loading registration…</div>}>
+      <RegisterLoader eventId={eventId} />
     </Suspense>
   );
 }
