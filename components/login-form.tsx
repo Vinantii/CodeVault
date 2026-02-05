@@ -2,21 +2,11 @@
 
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-// 1. Import the Turnstile component
 import { Turnstile } from "@marsidev/react-turnstile";
+import { User, Lock, ChevronRight, Loader2, Eye, EyeOff } from "lucide-react";
 
 export function LoginForm({
   className,
@@ -24,12 +14,11 @@ export function LoginForm({
 }: React.ComponentPropsWithoutRef<"div">) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  
-  // 2. State to store the token
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  
+
   const router = useRouter();
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -38,7 +27,6 @@ export function LoginForm({
     setIsLoading(true);
     setError(null);
 
-    // Optional: Prevent submit if captcha isn't solved yet
     if (!captchaToken) {
       setError("Please complete the CAPTCHA challenge.");
       setIsLoading(false);
@@ -49,18 +37,16 @@ export function LoginForm({
       const { error } = await supabase.auth.signInWithPassword({
         email,
         password,
-        // 3. Pass the token to Supabase
         options: {
           captchaToken: captchaToken,
         },
       });
 
       if (error) throw error;
-      
+
       router.push("/protected");
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred");
-      // Optional: You might want to reset the captcha here if login fails
     } finally {
       setIsLoading(false);
     }
@@ -68,74 +54,124 @@ export function LoginForm({
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-2xl">Login</CardTitle>
-          <CardDescription>
-            Enter your email below to login to your account
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleLogin}>
-            <div className="flex flex-col gap-6">
-              <div className="grid gap-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="m@example.com"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
-              <div className="grid gap-2">
-                <div className="flex items-center">
-                  <Label htmlFor="password">Password</Label>
-                  <Link
-                    href="/auth/forgot-password"
-                    className="ml-auto inline-block text-sm underline-offset-4 hover:underline"
-                  >
-                    Forgot your password?
-                  </Link>
-                </div>
-                <Input
-                  id="password"
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
+      <div className="bg-[#0D0D10]/95 backdrop-blur-md border border-[#1E293B] rounded-[2.5rem] p-8 md:p-10 shadow-[0_40px_100px_-20px_rgba(0,0,0,0.8)] relative overflow-hidden">
+        {/* --- Accenting Line --- */}
+        <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-[#EDCBA8]/30 to-transparent"></div>
 
-              {/* 4. The Turnstile Widget */}
-              <div className="flex justify-center">
-                <Turnstile
-                  siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
-                  onSuccess={(token) => setCaptchaToken(token)}
-                  onError={() => setError("CAPTCHA validation failed")}
-                  onExpire={() => setCaptchaToken(null)}
-                />
-              </div>
+        <div className="flex flex-col items-center mb-8">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#EDCBA8]/5 border border-[#EDCBA8]/10 mb-6">
+            <div className="w-1 h-1 rounded-full bg-[#EDCBA8] animate-pulse"></div>
+            <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#EDCBA8]">Secure Access</span>
+          </div>
 
-              {error && <p className="text-sm text-red-500">{error}</p>}
-              
-              <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "Logging in..." : "Login"}
-              </Button>
+          <h1 className="text-3xl font-bold tracking-tight mb-3 text-center bg-gradient-to-b from-[#EDCBA8] to-[#cba37b] bg-clip-text text-transparent">
+            Welcome Back
+          </h1>
+
+          <p className="text-[#94A3B8] text-xs text-center max-w-xs leading-relaxed opacity-60 uppercase tracking-wider">
+            Authorize your professional identity
+          </p>
+        </div>
+
+        <form onSubmit={handleLogin} className="space-y-5">
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#94A3B8]/40 ml-1">Email Address</label>
+            <div className="relative group">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-[#94A3B8]/20 group-focus-within:text-[#EDCBA8] transition-colors">
+                <User size={16} />
+              </div>
+              <input
+                id="email"
+                type="email"
+                placeholder="m@example.com"
+                required
+                className="w-full bg-[#000000]/50 border border-[#1E293B] rounded-2xl py-4 pl-11 pr-4 text-white text-sm placeholder-[#94A3B8]/10 focus:outline-none focus:border-[#EDCBA8]/30 focus:ring-4 focus:ring-[#EDCBA8]/5 transition-all"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
             </div>
-            <div className="mt-4 text-center text-sm">
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between ml-1">
+              <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#94A3B8]/40">Password</label>
+              <Link
+                href="/auth/forgot-password"
+                className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#EDCBA8]/60 hover:text-[#EDCBA8] transition-colors"
+              >
+                Forgot Password?
+              </Link>
+            </div>
+            <div className="relative group">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-[#94A3B8]/20 group-focus-within:text-[#EDCBA8] transition-colors">
+                <Lock size={16} />
+              </div>
+              <input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                required
+                className="w-full bg-[#000000]/50 border border-[#1E293B] rounded-2xl py-4 pl-11 pr-12 text-white text-sm placeholder-[#94A3B8]/10 focus:outline-none focus:border-[#EDCBA8]/30 focus:ring-4 focus:ring-[#EDCBA8]/5 transition-all"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute inset-y-0 right-0 pr-4 flex items-center text-[#94A3B8]/40 hover:text-[#EDCBA8] transition-colors"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+          </div>
+
+          <div className="flex justify-center py-2">
+            <Turnstile
+              siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
+              onSuccess={(token) => setCaptchaToken(token)}
+              onError={() => setError("CAPTCHA validation failed")}
+              onExpire={() => setCaptchaToken(null)}
+              options={{ theme: 'dark' }}
+            />
+          </div>
+
+          {error && (
+            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-[11px] text-center font-medium animate-in fade-in slide-in-from-top-2">
+              {error}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="w-full group relative overflow-hidden rounded-2xl transition-all duration-300 active:scale-[0.98] disabled:opacity-50"
+          >
+            <div className="absolute inset-0 bg-[#EDCBA8] group-hover:bg-[#f2dbbe] transition-colors duration-300"></div>
+            <div className="relative py-4 px-6 flex items-center justify-center gap-2 text-black font-black text-sm uppercase tracking-widest">
+              {isLoading ? (
+                <Loader2 className="animate-spin" size={20} />
+              ) : (
+                <>
+                  <span>Sign In</span>
+                  <ChevronRight size={18} className="group-hover:translate-x-1 transition-transform" />
+                </>
+              )}
+            </div>
+          </button>
+
+          <div className="pt-4 text-center">
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#94A3B8]/40">
               Don&apos;t have an account?{" "}
               <Link
                 href="/auth/sign-up"
-                className="underline underline-offset-4"
+                className="text-[#EDCBA8] hover:underline underline-offset-4 decoration-[#EDCBA8]/30"
               >
-                Sign up
+                Signup
               </Link>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+            </p>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }
