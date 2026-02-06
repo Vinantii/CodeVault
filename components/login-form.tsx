@@ -26,10 +26,10 @@ export function LoginForm({
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  
+
   // 2. State to store the token
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  
+
   const router = useRouter();
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -56,8 +56,15 @@ export function LoginForm({
       });
 
       if (error) throw error;
-      
-      router.push("/protected");
+
+      if (error) throw error;
+
+      // Check for redirect URL
+      const redirectUrl = localStorage.getItem("postLoginRedirect") || "/";
+      localStorage.removeItem("postLoginRedirect"); // Clear it after use check
+
+      router.push(redirectUrl);
+      router.refresh();
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred");
       // Optional: You might want to reset the captcha here if login fails
@@ -119,7 +126,7 @@ export function LoginForm({
               </div>
 
               {error && <p className="text-sm text-red-500">{error}</p>}
-              
+
               <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading ? "Logging in..." : "Login"}
               </Button>

@@ -60,8 +60,11 @@ export default function OnboardingPage() {
     }
 
     // 4. Success Redirect
-    router.push("/");
-    router.refresh(); // Refresh to update the Home Page alert
+    // 4. Success Redirect
+    const redirectUrl = localStorage.getItem("postLoginRedirect") || "/";
+    localStorage.removeItem("postLoginRedirect");
+    router.push(redirectUrl);
+    router.refresh();
   };
 
   return (
