@@ -20,7 +20,8 @@ import {
   Play,
   Upload,
   FileText,
-  AlertCircle
+  AlertCircle,
+  Trash2
 } from "lucide-react";
 
 type Props = {
@@ -32,9 +33,75 @@ type Props = {
   teamCode?: string;
 };
 
-export default function EventDetails({ event, user, profile, isRegistered, registration, teamCode }: Props) {
+export default function EventDetails({
+  event,
+  user: initialUser,
+  profile: initialProfile,
+  isRegistered: initialIsRegistered,
+  registration: initialRegistration,
+  teamCode: initialTeamCode
+}: Props) {
+  // --- CLIENT-SIDE FETCHING ---
+  const [user, setUser] = useState(initialUser);
+  const [profile, setProfile] = useState(initialProfile);
+  const [isRegistered, setIsRegistered] = useState(initialIsRegistered);
+  const [registration, setRegistration] = useState(initialRegistration);
+  const [teamCode, setTeamCode] = useState(initialTeamCode);
+  const [isLoadingUser, setIsLoadingUser] = useState(!initialUser); // If no initial user, we are loading
+
+  useEffect(() => {
+    // If we already have user data (e.g. from server in future), skip
+    if (initialUser) return;
+
+    const fetchData = async () => {
+      setIsLoadingUser(true);
+      const supabase = createClient();
+      try {
+        const { data: { user: fetchedUser } } = await supabase.auth.getUser();
+        setUser(fetchedUser);
+
+        if (fetchedUser) {
+          // Fetch Profile & Registration
+          const [profileResult, registrationResult] = await Promise.all([
+            supabase.from("profiles").select("*").eq("id", fetchedUser.id).single(),
+            supabase.from("registrations").select("*").eq("event_id", event.id).eq("user_id", fetchedUser.id).maybeSingle()
+          ]);
+
+          const fetchedProfile = profileResult.data;
+          const fetchedRegistration = registrationResult.data;
+
+          setProfile(fetchedProfile);
+          setRegistration(fetchedRegistration);
+          setIsRegistered(!!fetchedRegistration);
+
+          if (fetchedRegistration?.team_id) {
+            const { data: team } = await supabase
+              .from("teams")
+              .select("team_code, round2_qualified")
+              .eq("id", fetchedRegistration.team_id)
+              .single();
+
+            if (team) {
+              setTeamCode(team.team_code);
+              // Merge qualification status if needed, or handle separately
+              // For now, update registration object locally
+              setRegistration((prev: any) => ({ ...prev, round2_qualified: team.round2_qualified }));
+            }
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching user data:", error);
+      } finally {
+        setIsLoadingUser(false);
+      }
+    };
+
+    fetchData();
+  }, [initialUser, event.id]);
+
+
   // --- DEBUG LOGS ---
-  console.log("[DEBUG] EventDetails Props:", { isRegistered, registration, userId: user?.id, eventId: event?.id });
+  console.log("[DEBUG] EventDetails State:", { isRegistered, isLoadingUser, userId: user?.id });
   // -------------------
   const router = useRouter();
   const [activeTab, setActiveTab] = useState("about");
@@ -42,6 +109,8 @@ export default function EventDetails({ event, user, profile, isRegistered, regis
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const handleRegister = () => {
+    if (isLoadingUser) return; // Prevent action while loading
+
     // ... existing handleRegister code ...
     // 1. Not Logged In
     if (!user) {
@@ -103,20 +172,51 @@ export default function EventDetails({ event, user, profile, isRegistered, regis
         .getPublicUrl(fileName);
 
       // C. Update Registration
-      const { error: dbError } = await supabase
+      const { error: updateError } = await supabase
         .from('registrations')
         .update({ submission_url: publicUrl })
-        .eq('id', registration.id);
+        .eq('event_id', event.id)
+        .eq('user_id', user.id);
 
-      if (dbError) throw dbError;
+      if (updateError) throw updateError;
 
       alert("Presentation uploaded successfully!");
+
+      // D. Update Local State
+      setRegistration((prev: any) => ({ ...prev, submission_url: publicUrl }));
       setSelectedFile(null); // Clear selection
-      router.refresh();
 
     } catch (err: any) {
       console.error("Upload failed", err);
       alert(`Upload failed: ${err.message}`);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleDeleteSubmission = async () => {
+    if (!confirm("Are you sure you want to delete your submission? This action cannot be undone.")) return;
+
+    setUploading(true);
+    try {
+      const supabase = createClient();
+
+      // 1. Update Registration to remove URL
+      const { error: updateError } = await supabase
+        .from('registrations')
+        .update({ submission_url: null })
+        .eq('event_id', event.id)
+        .eq('user_id', user.id);
+
+      if (updateError) throw updateError;
+
+      // 2. Update Local State
+      setRegistration((prev: any) => ({ ...prev, submission_url: null }));
+      alert("Submission deleted successfully.");
+
+    } catch (error: any) {
+      console.error("Delete error:", error);
+      alert(error.message || "Failed to delete submission");
     } finally {
       setUploading(false);
     }
@@ -236,10 +336,10 @@ export default function EventDetails({ event, user, profile, isRegistered, regis
               ) : (
                 <button
                   onClick={handleRegister}
-                  disabled={!isRegistrationOpen}
+                  disabled={!isRegistrationOpen || isLoadingUser}
                   className="w-full px-6 py-3 bg-white text-black hover:bg-zinc-200 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg font-bold transition-all shadow-[0_0_20px_rgba(255,255,255,0.1)] hover:shadow-[0_0_25px_rgba(255,255,255,0.2)]"
                 >
-                  {!isRegistrationOpen ? "Registration Closed" : "Register Now"}
+                  {isLoadingUser ? "Checking status..." : !isRegistrationOpen ? "Registration Closed" : "Register Now"}
                 </button>
               )}
               {new Date(event.registration_end).getFullYear() !== 2099 && (
@@ -474,29 +574,27 @@ export default function EventDetails({ event, user, profile, isRegistered, regis
                                         <CheckCircle2 className="w-4 h-4" />
                                         <span>PPT Submitted</span>
                                       </div>
-                                      <a
-                                        href={registration.submission_url}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="text-xs underline hover:text-green-300"
-                                      >
-                                        View
-                                      </a>
+                                      <div className="flex items-center gap-3">
+                                        <a
+                                          href={registration.submission_url}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="text-xs underline hover:text-green-300"
+                                        >
+                                          View
+                                        </a>
+                                        <button
+                                          onClick={handleDeleteSubmission}
+                                          disabled={uploading}
+                                          className="text-xs text-red-400 hover:text-red-300 flex items-center gap-1"
+                                          title="Delete Submission"
+                                        >
+                                          <Trash2 className="w-3 h-3" />
+                                        </button>
+                                      </div>
                                     </div>
                                   ) : (
                                     <>
-                                      <div className="p-3 bg-green-500/10 border border-green-500/20 rounded-lg flex items-center justify-between">
-                                        <span className="text-sm font-medium text-gray-300 flex items-center gap-2">
-                                          <Upload className="w-4 h-4 text-purple-400" />
-                                          PPT Submission
-                                        </span>
-                                        {isRound2Ended ? (
-                                          <Badge variant="outline" className="border-red-500/30 text-red-500">Ended</Badge>
-                                        ) : isRound2Live ? (
-                                          <Badge variant="outline" className="border-purple-500/30 text-purple-400">Live Now</Badge>
-                                        ) : null}
-                                      </div>
-
                                       {/* Upload Section */}
                                       <div className="relative space-y-3">
                                         {!selectedFile ? (
@@ -708,10 +806,10 @@ export default function EventDetails({ event, user, profile, isRegistered, regis
         ) : (
           <button
             onClick={handleRegister}
-            disabled={!isRegistrationOpen}
+            disabled={!isRegistrationOpen || isLoadingUser}
             className="w-full py-3 bg-white text-black font-bold rounded-lg shadow-lg disabled:opacity-50"
           >
-            {!isRegistrationOpen ? "Closed" : "Register Now"}
+            {isLoadingUser ? "..." : !isRegistrationOpen ? "Closed" : "Register Now"}
           </button>
         )}
       </div>

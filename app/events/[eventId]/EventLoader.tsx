@@ -33,50 +33,18 @@ export default async function EventLoader({
   // event.current_round = 'Round 2';
   // ------------------------------
 
-  // 2. Fetch User & Profile
+  // 2. Fetch User & Profile (MOVED TO CLIENT)
+  // We no longer fetch user/registration on the server to prevent blocking navigation.
+  const user = null;
+  const profile = null;
+  const isRegistered = false;
+  const registration = null;
+
+  /*
+  // OLD SERVER-SIDE LOGIC REMOVED
   const { data: { user } } = await supabase.auth.getUser();
-  let profile = null;
-  let isRegistered = false;
-  let registration: any = null;
-
-  if (user) {
-    const { data: profileData } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", user.id)
-      .single();
-    profile = profileData;
-
-    // 3. Check Duplicate Registration
-    const { data: reg } = await supabase
-      .from("registrations")
-      .select("*")
-      .eq("event_id", eventId)
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    registration = reg;
-
-    // --- DEBUG LOGS ---
-    console.log("[DEBUG] Checking registration for:", { eventId, userId: user.id });
-    console.log("[DEBUG] Registration found:", registration);
-    // -------------------
-
-    isRegistered = !!registration;
-
-    if (registration?.team_id) {
-      const { data: team } = await supabase
-        .from("teams")
-        .select("team_code, round2_qualified")
-        .eq("id", registration.team_id)
-        .single();
-
-      if (team) {
-        (profile as any).team_code = team.team_code;
-        (registration as any).round2_qualified = team.round2_qualified;
-      }
-    }
-  }
+  ...
+  */
 
   return (
     <EventDetails
