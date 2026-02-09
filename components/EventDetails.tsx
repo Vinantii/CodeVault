@@ -201,7 +201,29 @@ export default function EventDetails({
     try {
       const supabase = createClient();
 
-      // 1. Update Registration to remove URL
+      // 1. Remove File(s) from Storage
+      // We list all files in the user's folder for this event and delete them to ensure no orphans.
+      const folderPath = `${event.id}/${user.id}`;
+      const { data: files, error: listError } = await supabase.storage
+        .from('presentations')
+        .list(folderPath);
+
+      if (listError) {
+        console.error("Error listing files:", listError);
+        // Continue to clear DB even if list fails (user experience priority)
+      } else if (files && files.length > 0) {
+        const filesToRemove = files.map(f => `${folderPath}/${f.name}`);
+        const { error: removeError } = await supabase.storage
+          .from('presentations')
+          .remove(filesToRemove);
+
+        if (removeError) {
+          console.error("Error removing files:", removeError);
+          // Continue to clear DB (user experience priority)
+        }
+      }
+
+      // 2. Update Registration to remove URL
       const { error: updateError } = await supabase
         .from('registrations')
         .update({ submission_url: null })
@@ -210,7 +232,7 @@ export default function EventDetails({
 
       if (updateError) throw updateError;
 
-      // 2. Update Local State
+      // 3. Update Local State
       setRegistration((prev: any) => ({ ...prev, submission_url: null }));
       alert("Submission deleted successfully.");
 
