@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
   Calendar,
@@ -15,7 +15,12 @@ import {
   Mail,
   Phone,
   ArrowRight,
-  ArrowLeft
+  ArrowLeft,
+  Lock,
+  Play,
+  Upload,
+  FileText,
+  AlertCircle
 } from "lucide-react";
 
 type Props = {
@@ -23,14 +28,21 @@ type Props = {
   user: any;
   profile: any;
   isRegistered: boolean;
+  registration?: any;
   teamCode?: string;
 };
 
-export default function EventDetails({ event, user, profile, isRegistered, teamCode }: Props) {
+export default function EventDetails({ event, user, profile, isRegistered, registration, teamCode }: Props) {
+  // --- DEBUG LOGS ---
+  console.log("[DEBUG] EventDetails Props:", { isRegistered, registration, userId: user?.id, eventId: event?.id });
+  // -------------------
   const router = useRouter();
   const [activeTab, setActiveTab] = useState("about");
+  const [uploading, setUploading] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const handleRegister = () => {
+    // ... existing handleRegister code ...
     // 1. Not Logged In
     if (!user) {
       localStorage.setItem("postLoginRedirect", `/events/${event.id}/register`);
@@ -55,9 +67,93 @@ export default function EventDetails({ event, user, profile, isRegistered, teamC
     router.push(`/events/${event.id}/register`);
   };
 
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 10 * 1024 * 1024) {
+      alert("File is too large. Max 10MB.");
+      return;
+    }
+    setSelectedFile(file);
+    // Reset input value so same file can be selected again if needed (though we handle via state)
+    e.target.value = "";
+  };
+
+  const handleUploadSubmission = async () => {
+    if (!selectedFile) return;
+
+    setUploading(true);
+    try {
+      const supabase = createClient();
+      const fileName = `${event.id}/${user.id}/${selectedFile.name}`;
+
+      // A. Upload to Storage
+      const { error: uploadError } = await supabase.storage
+        .from('presentations')
+        .upload(fileName, selectedFile, {
+          upsert: true // Allow overwriting if they upload the same file again
+        });
+
+      if (uploadError) throw uploadError;
+
+      // B. Get Public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('presentations')
+        .getPublicUrl(fileName);
+
+      // C. Update Registration
+      const { error: dbError } = await supabase
+        .from('registrations')
+        .update({ submission_url: publicUrl })
+        .eq('id', registration.id);
+
+      if (dbError) throw dbError;
+
+      alert("Presentation uploaded successfully!");
+      setSelectedFile(null); // Clear selection
+      router.refresh();
+
+    } catch (err: any) {
+      console.error("Upload failed", err);
+      alert(`Upload failed: ${err.message}`);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  // ... existing code ...
+
   const isRegistrationOpen =
     new Date(event.registration_start) <= new Date() &&
     new Date(event.registration_end) >= new Date();
+
+  /* --- ROUND LOGIC HELPERS --- */
+  const now = new Date();
+
+  // Round 1 Logic
+  const round1End = event.round1_end_datetime ? new Date(event.round1_end_datetime) : null;
+  const isRound1Ended = (round1End && now > round1End) ||
+    event.current_round === 'Round 2' ||
+    event.current_round === 'Round 3' ||
+    event.current_round === 'Ended';
+
+  // Fallback to registration end if start_datetime is not set
+  const round1Start = event.start_datetime
+    ? new Date(event.start_datetime)
+    : new Date(event.registration_end);
+
+  const isRound1Live = !isRound1Ended &&
+    (event.current_round === 'Round 1' || now >= round1Start);
+
+  // Round 2 Logic
+  const round2End = event.round2_end_datetime ? new Date(event.round2_end_datetime) : null;
+  const isRound2Ended = (round2End && now > round2End) ||
+    event.current_round === 'Round 3' ||
+    event.current_round === 'Ended';
+
+  const isRound2Live = !isRound2Ended &&
+    (event.current_round === 'Round 2' || isRound1Ended);
 
   return (
     <div className="min-h-screen bg-black text-gray-200 font-sans selection:bg-white/20">
@@ -116,7 +212,8 @@ export default function EventDetails({ event, user, profile, isRegistered, teamC
                   <div className="p-2 bg-zinc-900 rounded-full border border-white/5">
                     <Calendar className="w-4 h-4" />
                   </div>
-                  <span>Updated {new Date(event.updated_at || event.created_at).toLocaleDateString()}</span>
+                  {/* Hydration fix: Render date only on client */}
+                  <span>Updated <ClientDate date={event.updated_at || event.created_at} /></span>
                 </div>
               </div>
             </div>
@@ -146,8 +243,8 @@ export default function EventDetails({ event, user, profile, isRegistered, teamC
                 </button>
               )}
               {new Date(event.registration_end).getFullYear() !== 2099 && (
-                <p className="text-xs text-zinc-500">
-                  Ends by {new Date(event.registration_end).toLocaleDateString()}
+                <p className="text-xs text-zinc-500 flex gap-1">
+                  Ends by <ClientDate date={event.registration_end} />
                 </p>
               )}
             </div>
@@ -192,29 +289,346 @@ export default function EventDetails({ event, user, profile, isRegistered, teamC
 
             {activeTab === "schedule" && (
               <div className="space-y-8">
-                <h3 className="text-xl font-bold text-white">Event Timeline</h3>
-                <div className="relative border-l border-zinc-800 ml-3 space-y-8">
-                  <TimelineItem
-                    date={event.registration_start}
-                    title="Registration Opens"
-                    description="Applications begin"
-                  />
-                  <TimelineItem
+                <h3 className="text-xl font-bold text-white">Event Timeline & Rounds</h3>
+
+                {/* Timeline with Glowing Segments */}
+                <div className="relative ml-3 space-y-0">
+
+                  {/* 1. Registration Opens */}
+                  <TimelineSection
+                    isLast={false}
+                    status={(() => {
+                      const startDate = new Date(event.start_datetime || event.registration_start);
+                      return now >= startDate ? "completed" : "upcoming";
+                    })()}
+                    date={event.start_datetime || event.registration_start}
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4 w-full">
+                      <div>
+                        <p className="font-semibold text-white">Registration Opens</p>
+                        <p className="text-sm text-gray-500">Registration & Confirmations</p>
+                      </div>
+                      <span className="text-xs text-zinc-500 font-mono min-w-[120px] text-right">
+                        <ClientDate
+                          date={event.start_datetime || event.registration_start}
+                          options={{ month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }}
+                        />
+                      </span>
+                    </div>
+                  </TimelineSection>
+
+                  {/* 2. Registration Closes */}
+                  <TimelineSection
+                    isLast={false}
+                    status={
+                      (new Date() > new Date(event.registration_end) ||
+                        event.current_round === 'Round 1' ||
+                        event.current_round === 'Round 2' ||
+                        event.current_round === 'Round 3')
+                        ? "completed" : "upcoming"
+                    }
                     date={event.registration_end}
-                    title="Registration Closes"
-                    description="Last chance to apply"
-                  />
-                  <TimelineItem
-                    date={event.start_datetime}
-                    title="Event Starts"
-                    description="The main event begins"
-                    isHighlight
-                  />
-                  <TimelineItem
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4 w-full">
+                      <div>
+                        <p className="font-semibold text-gray-300">Registration Closes</p>
+                        <p className="text-sm text-gray-500">Last chance to apply</p>
+                      </div>
+                      <span className="text-xs text-zinc-500 font-mono min-w-[120px] text-right">
+                        <ClientDate
+                          date={event.registration_end}
+                          options={{ month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }}
+                        />
+                      </span>
+                    </div>
+                  </TimelineSection>
+
+                  {/* 3. Round 1 */}
+                  <TimelineSection
+                    isLast={false}
+                    status={
+                      isRound1Ended
+                        ? 'completed'
+                        : isRound1Live
+                          ? 'current'
+                          : 'upcoming'
+                    }
+                  >
+                    <div className="flex flex-col gap-4">
+                      <div>
+                        <div className="flex justify-between items-start">
+                          <h4 className={`font-bold text-lg ${isRound1Live ? "text-indigo-400" : "text-white"}`}>Round 1: Preliminary Test</h4>
+                          {event.round1_end_datetime && (
+                            <span className="text-xs text-zinc-500 font-mono mt-1">
+                              Ends: <ClientDate date={event.round1_end_datetime} options={{ month: 'short', day: 'numeric', year: 'numeric', timeZoneName: 'short' }} />
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm text-gray-500">MCQ based elimination round</p>
+                      </div>
+
+                      {/* Round 1 Action Card */}
+                      <div className="p-5 rounded-xl border border-white/10 bg-zinc-900/30 backdrop-blur-sm space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium text-gray-300 flex items-center gap-2">
+                            <FileText className="w-4 h-4 text-indigo-400" />
+                            Online MCQ Test
+                          </span>
+                          {isRound1Ended ? (
+                            <Badge variant="outline" className="border-red-500/30 text-red-500">Ended</Badge>
+                          ) : isRound1Live ? (
+                            <Badge variant="outline" className="border-indigo-500/30 text-indigo-400">Live Now</Badge>
+                          ) : null}
+                        </div>
+
+                        {isRegistered ? (
+                          isRound1Ended ? (
+                            <div className="p-3 bg-red-900/10 border border-red-900/20 rounded-lg flex items-center gap-2 text-red-400 text-sm">
+                              <Lock className="w-4 h-4" />
+                              Round 1 has ended.
+                            </div>
+                          ) : isRound1Live ? (
+                            <a
+                              href={event.online_link || "#"}
+                              target={event.online_link ? "_blank" : "_self"}
+                              rel="noopener noreferrer"
+                              className={`w-full inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 h-10 px-4 py-2 ${event.online_link ? "bg-indigo-600 hover:bg-indigo-700 text-white" : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer"}`}
+                              onClick={(e) => {
+                                if (!event.online_link) {
+                                  e.preventDefault();
+                                  alert("Link will be available soon!");
+                                }
+                              }}
+                            >
+                              Start MCQ Test <Play className="w-4 h-4 ml-2 fill-current" />
+                            </a>
+                          ) : (
+                            <div className="p-3 bg-zinc-800/50 rounded-lg flex items-center justify-between text-zinc-500 text-sm">
+                              <span>Opens when Round 1 begins</span>
+                              <Lock className="w-4 h-4" />
+                            </div>
+                          )
+                        ) : (
+                          <div className="text-xs text-zinc-500 italic">Register to participate</div>
+                        )}
+                      </div>
+                    </div>
+                  </TimelineSection>
+
+
+                  {/* 4. Round 2 */}
+                  <TimelineSection
+                    isLast={false}
+                    status={
+                      isRound2Ended
+                        ? 'completed'
+                        : isRound2Live
+                          ? 'current'
+                          : 'upcoming'
+                    }
+                  >
+                    <div className="flex flex-col gap-4">
+                      <div>
+                        <div className="flex justify-between items-start">
+                          <h4 className={`font-bold text-lg ${isRound2Live ? "text-purple-400" : "text-white"}`}>Round 2: Presentation</h4>
+                          {event.round2_end_datetime && (
+                            <span className="text-xs text-zinc-500 font-mono mt-1">
+                              Ends: <ClientDate date={event.round2_end_datetime} options={{ month: 'short', day: 'numeric', year: 'numeric', timeZoneName: 'short' }} />
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm text-gray-500">Submit your pitch deck</p>
+                      </div>
+
+                      {/* Round 2 Action Card */}
+                      <div className="p-5 rounded-xl border border-white/10 bg-zinc-900/30 backdrop-blur-sm space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium text-gray-300 flex items-center gap-2">
+                            <Upload className="w-4 h-4 text-purple-400" />
+                            PPT Submission
+                          </span>
+                          {isRound2Ended ? (
+                            <Badge variant="outline" className="border-red-500/30 text-red-500">Ended</Badge>
+                          ) : isRound2Live ? (
+                            <Badge variant="outline" className="border-purple-500/30 text-purple-400">Live Now</Badge>
+                          ) : null}
+                        </div>
+
+                        {/* Round 2 Qualification Logic */}
+                        {isRegistered ? (
+                          (registration?.round2_qualified || (!registration?.team_id && registration?.qualification_status === 'selected')) ? (
+                            isRound2Live ? (
+                              isRound2Ended ? ( // Should be caught by isRound2Ended above, but logic: live includes !ended
+                                <div className="p-3 bg-red-900/10 border border-red-900/20 rounded-lg flex items-center gap-2 text-red-400 text-sm">
+                                  <Lock className="w-4 h-4" />
+                                  Round 2 has ended.
+                                </div>
+                              ) : (
+                                <div className="w-full space-y-3">
+                                  {/* Status / Existing Submission */}
+                                  {registration?.submission_url &&
+                                    registration.submission_url !== 'not uploaded' &&
+                                    registration.submission_url.length > 10 ? (
+                                    <div className="p-3 bg-green-500/10 border border-green-500/20 rounded-lg flex items-center justify-between text-green-400 text-sm">
+                                      <div className="flex items-center gap-2">
+                                        <CheckCircle2 className="w-4 h-4" />
+                                        <span>PPT Submitted</span>
+                                      </div>
+                                      <a
+                                        href={registration.submission_url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-xs underline hover:text-green-300"
+                                      >
+                                        View
+                                      </a>
+                                    </div>
+                                  ) : (
+                                    <>
+                                      <div className="p-3 bg-green-500/10 border border-green-500/20 rounded-lg flex items-center justify-between">
+                                        <span className="text-sm font-medium text-gray-300 flex items-center gap-2">
+                                          <Upload className="w-4 h-4 text-purple-400" />
+                                          PPT Submission
+                                        </span>
+                                        {isRound2Ended ? (
+                                          <Badge variant="outline" className="border-red-500/30 text-red-500">Ended</Badge>
+                                        ) : isRound2Live ? (
+                                          <Badge variant="outline" className="border-purple-500/30 text-purple-400">Live Now</Badge>
+                                        ) : null}
+                                      </div>
+
+                                      {/* Upload Section */}
+                                      <div className="relative space-y-3">
+                                        {!selectedFile ? (
+                                          <>
+                                            <input
+                                              type="file"
+                                              accept=".pdf,.pptx,.ppt"
+                                              className="sr-only"
+                                              id="ppt-upload"
+                                              onChange={handleFileSelect}
+                                              disabled={uploading}
+                                            />
+                                            <label
+                                              htmlFor="ppt-upload"
+                                              className={`block w-full cursor-pointer hover:opacity-90 active:scale-[0.99] transition-all ${uploading ? 'pointer-events-none opacity-50' : ''}`}
+                                            >
+                                              <div className="w-full bg-purple-600 hover:bg-purple-700 text-white rounded-md h-10 px-4 py-2 flex items-center justify-center transition-colors">
+                                                <span className="flex items-center justify-center w-full font-medium text-sm">
+                                                  {uploading ? (
+                                                    <>Processing... <div className="w-4 h-4 ml-2 border-2 border-white/30 border-t-white rounded-full animate-spin" /></>
+                                                  ) : (
+                                                    <>Select Presentation <Upload className="w-4 h-4 ml-2" /></>
+                                                  )}
+                                                </span>
+                                              </div>
+                                            </label>
+                                          </>
+                                        ) : (
+                                          <div className="p-4 bg-zinc-900 border border-white/10 rounded-lg space-y-3 animate-in fade-in slide-in-from-bottom-2">
+                                            <div className="flex items-center gap-3">
+                                              <div className="p-2 bg-purple-500/20 rounded text-purple-400">
+                                                <FileText className="w-5 h-5" />
+                                              </div>
+                                              <div className="flex-1 min-w-0">
+                                                <p className="text-sm font-medium text-white truncate">{selectedFile.name}</p>
+                                                <p className="text-xs text-zinc-500">{(selectedFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                                              </div>
+                                              <button
+                                                onClick={() => setSelectedFile(null)}
+                                                className="p-1 hover:bg-white/10 rounded text-zinc-400 hover:text-white transition-colors"
+                                                title="Remove file"
+                                              >
+                                                <div className="w-4 h-4 rounded-full border border-current flex items-center justify-center">x</div>
+                                              </button>
+                                            </div>
+
+                                            <div className="flex gap-3">
+                                              <button
+                                                onClick={handleUploadSubmission}
+                                                disabled={uploading}
+                                                className="flex-1 bg-green-600 hover:bg-green-700 text-white text-sm font-medium py-2 rounded-md transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                                              >
+                                                {uploading ? (
+                                                  <>Uploading... <div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" /></>
+                                                ) : (
+                                                  "Submit"
+                                                )}
+                                              </button>
+                                              <button
+                                                onClick={() => setSelectedFile(null)}
+                                                disabled={uploading}
+                                                className="px-4 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-sm font-medium py-2 rounded-md transition-colors"
+                                              >
+                                                Delete
+                                              </button>
+                                            </div>
+                                          </div>
+                                        )}
+                                      </div>
+                                      <p className="text-[10px] text-zinc-500 text-center">
+                                        Max size: 10MB. Formats: PDF, PPTX
+                                      </p>
+                                    </>
+                                  )}
+                                </div>
+                              )
+                            ) : (
+                              isRound2Ended ? (
+                                <div className="p-3 bg-red-900/10 border border-red-900/20 rounded-lg flex items-center gap-2 text-red-400 text-sm">
+                                  <Lock className="w-4 h-4" />
+                                  Round 2 has ended.
+                                </div>
+                              ) : (
+                                <div className="p-3 bg-zinc-800/50 rounded-lg flex items-center justify-between text-zinc-500 text-sm">
+                                  <span>Round 2 is not active yet</span>
+                                  <Lock className="w-4 h-4" />
+                                </div>
+                              )
+                            )
+                          ) : (
+                            <div className="p-3 bg-red-900/10 border border-red-900/20 rounded-lg flex items-center justify-between text-red-400 text-sm">
+                              <span className="flex items-center gap-2">
+                                <Lock className="w-4 h-4" />
+                                Locked: Not Qualified
+                              </span>
+                              <Badge variant="outline" className="border-red-500/30 text-red-500 text-[10px] uppercase">
+                                Not Qualified
+                              </Badge>
+                            </div>
+                          )
+                        ) : (
+                          <div className="text-xs text-zinc-500 italic">Register to participate</div>
+                        )}
+
+                      </div>
+                    </div>
+                  </TimelineSection>
+
+                  {/* 5. Event Ends */}
+                  <TimelineSection
+                    isLast={true}
+                    status={
+                      event.end_datetime && new Date(event.end_datetime) < now
+                        ? "completed"
+                        : "upcoming"
+                    }
                     date={event.end_datetime}
-                    title="Event Ends"
-                    description="Conclusion and wrapping up"
-                  />
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4 w-full">
+                      <div>
+                        <p className="font-semibold text-gray-300">Event Ends</p>
+                        <p className="text-sm text-gray-500">Conclusion and wrapping up</p>
+                      </div>
+                      <span className="text-xs text-zinc-500 font-mono min-w-[120px] text-right">
+                        <ClientDate
+                          date={event.end_datetime}
+                          options={{ month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }}
+                        />
+                      </span>
+                    </div>
+                  </TimelineSection>
+
                 </div>
               </div>
             )}
@@ -309,7 +723,7 @@ export default function EventDetails({ event, user, profile, isRegistered, teamC
 
 /* --- COMPONENTS --- */
 
-function Badge({ children, variant = "default" }: { children: React.ReactNode, variant?: "default" | "outline" | "success" }) {
+function Badge({ children, variant = "default", className }: { children: React.ReactNode, variant?: "default" | "outline" | "success", className?: string }) {
   const styles = {
     default: "bg-white/10 text-white border-transparent",
     outline: "bg-transparent text-gray-400 border-zinc-700",
@@ -317,28 +731,46 @@ function Badge({ children, variant = "default" }: { children: React.ReactNode, v
   };
 
   return (
-    <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium border capitalize ${styles[variant]}`}>
+    <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium border capitalize ${styles[variant]} ${className}`}>
       {children}
     </span>
   );
 }
 
-function TimelineItem({ date, title, description, isHighlight }: { date: string, title: string, description: string, isHighlight?: boolean }) {
-  if (!date) return null;
-  const d = new Date(date);
+function Button({ children, className, asChild, ...props }: any) {
+  const Comp = asChild ? "span" : "button"; // Simple helper if UI button is missing
+  return (
+    <Comp className={`inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 h-10 px-4 py-2 ${className}`} {...props}>
+      {children}
+    </Comp>
+  )
+}
+
+function TimelineSection({ status, isLast, children, date }: { status: 'upcoming' | 'current' | 'completed', isLast?: boolean, children: any, date?: string }) {
+  const isCompleted = status === 'completed';
+  const isCurrent = status === 'current';
 
   return (
-    <div className="relative pl-8 group">
-      <div className={`absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full border-2 ${isHighlight ? "bg-white border-white shadow-[0_0_10px_white]" : "bg-black border-zinc-600 group-hover:border-zinc-400"}`} />
-      <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
-        <span className="text-xs text-zinc-500 font-mono min-w-[120px]">
-          {d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-        </span>
-        <div>
-          <p className={`font-semibold ${isHighlight ? "text-white" : "text-gray-300"}`}>{title}</p>
-          <p className="text-sm text-gray-500">{description}</p>
-        </div>
-      </div>
+    <div className="relative pl-8 pb-12 last:pb-0">
+      {/* LINE */}
+      {!isLast && (
+        <div
+          className={`absolute -left-[1px] top-3 bottom-0 w-[2px] ${isCompleted
+            ? "bg-indigo-500 shadow-[0_0_8px_rgba(99,102,241,0.6)]"
+            : "bg-zinc-800"
+            }`}
+        />
+      )}
+
+      {/* DOT */}
+      <div
+        className={`absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full border-2 z-10 ${isCompleted || isCurrent
+          ? "bg-indigo-500 border-indigo-400 shadow-[0_0_10px_indigo]"
+          : "bg-black border-zinc-600"
+          }`}
+      />
+
+      {children}
     </div>
   );
 }
@@ -379,4 +811,12 @@ function capitalize(value: string) {
 function formatParticipation(type: string) {
   if (!type) return "";
   return type.charAt(0).toUpperCase() + type.slice(1);
+}
+
+function ClientDate({ date, options }: { date: string, options?: Intl.DateTimeFormatOptions }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  if (!mounted) return <span>Loading...</span>;
+  return <span>{new Date(date).toLocaleDateString(undefined, options)}</span>;
 }
