@@ -85,7 +85,7 @@ export default function EventDetails({
               setTeamCode(team.team_code);
               // Merge qualification status if needed, or handle separately
               // For now, update registration object locally
-              setRegistration((prev: any) => ({ ...prev, round2_qualified: team.round2_qualified }));
+              setRegistration({ ...fetchedRegistration, round2_qualified: team.round2_qualified });
             }
           }
         }
@@ -580,132 +580,126 @@ export default function EventDetails({
                         {isRegistered ? (
                           (registration?.round2_qualified || (!registration?.team_id && registration?.qualification_status === 'selected')) ? (
                             isRound2Live ? (
-                              isRound2Ended ? ( // Should be caught by isRound2Ended above, but logic: live includes !ended
-                                <div className="p-3 bg-red-900/10 border border-red-900/20 rounded-lg flex items-center gap-2 text-red-400 text-sm">
-                                  <Lock className="w-4 h-4" />
-                                  Round 2 has ended.
-                                </div>
-                              ) : (
-                                <div className="w-full space-y-3">
-                                  {/* Status / Existing Submission */}
-                                  {registration?.submission_url &&
-                                    registration.submission_url !== 'not uploaded' &&
-                                    registration.submission_url.length > 10 ? (
-                                    <div className="p-3 bg-green-500/10 border border-green-500/20 rounded-lg flex items-center justify-between text-green-400 text-sm">
-                                      <div className="flex items-center gap-2">
-                                        <CheckCircle2 className="w-4 h-4" />
-                                        <span>PPT Submitted</span>
-                                      </div>
-                                      <div className="flex items-center gap-3">
-                                        <a
-                                          href={registration.submission_url}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          className="text-xs underline hover:text-green-300"
-                                        >
-                                          View
-                                        </a>
-                                        <button
-                                          onClick={handleDeleteSubmission}
-                                          disabled={uploading}
-                                          className="text-xs text-red-400 hover:text-red-300 flex items-center gap-1"
-                                          title="Delete Submission"
-                                        >
-                                          <Trash2 className="w-3 h-3" />
-                                        </button>
-                                      </div>
+                              <div className="w-full space-y-3">
+                                {/* Status / Existing Submission */}
+                                {registration?.submission_url &&
+                                  registration.submission_url !== 'not uploaded' &&
+                                  registration.submission_url.length > 10 ? (
+                                  <div className="p-3 bg-green-500/10 border border-green-500/20 rounded-lg flex items-center justify-between text-green-400 text-sm">
+                                    <div className="flex items-center gap-2">
+                                      <CheckCircle2 className="w-4 h-4" />
+                                      <span>PPT Submitted</span>
                                     </div>
-                                  ) : (
-                                    <>
-                                      {/* Upload Section */}
-                                      <div className="relative space-y-3">
-                                        {!selectedFile ? (
-                                          <>
-                                            <input
-                                              type="file"
-                                              accept=".pdf,.pptx,.ppt"
-                                              className="sr-only"
-                                              id="ppt-upload"
-                                              onChange={handleFileSelect}
-                                              disabled={uploading}
-                                            />
-                                            <label
-                                              htmlFor="ppt-upload"
-                                              className={`block w-full cursor-pointer hover:opacity-90 active:scale-[0.99] transition-all ${uploading ? 'pointer-events-none opacity-50' : ''}`}
-                                            >
-                                              <div className="w-full bg-purple-600 hover:bg-purple-700 text-white rounded-md h-10 px-4 py-2 flex items-center justify-center transition-colors">
-                                                <span className="flex items-center justify-center w-full font-medium text-sm">
-                                                  {uploading ? (
-                                                    <>Processing... <div className="w-4 h-4 ml-2 border-2 border-white/30 border-t-white rounded-full animate-spin" /></>
-                                                  ) : (
-                                                    <>Select Presentation <Upload className="w-4 h-4 ml-2" /></>
-                                                  )}
-                                                </span>
-                                              </div>
-                                            </label>
-                                          </>
-                                        ) : (
-                                          <div className="p-4 bg-zinc-900 border border-white/10 rounded-lg space-y-3 animate-in fade-in slide-in-from-bottom-2">
-                                            <div className="flex items-center gap-3">
-                                              <div className="p-2 bg-purple-500/20 rounded text-purple-400">
-                                                <FileText className="w-5 h-5" />
-                                              </div>
-                                              <div className="flex-1 min-w-0">
-                                                <p className="text-sm font-medium text-white truncate">{selectedFile.name}</p>
-                                                <p className="text-xs text-zinc-500">{(selectedFile.size / 1024 / 1024).toFixed(2)} MB</p>
-                                              </div>
-                                              <button
-                                                onClick={() => setSelectedFile(null)}
-                                                className="p-1 hover:bg-white/10 rounded text-zinc-400 hover:text-white transition-colors"
-                                                title="Remove file"
-                                              >
-                                                <div className="w-4 h-4 rounded-full border border-current flex items-center justify-center">x</div>
-                                              </button>
-                                            </div>
-
-                                            <div className="flex gap-3">
-                                              <button
-                                                onClick={handleUploadSubmission}
-                                                disabled={uploading}
-                                                className="flex-1 bg-green-600 hover:bg-green-700 text-white text-sm font-medium py-2 rounded-md transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                                              >
+                                    <div className="flex items-center gap-3">
+                                      <a
+                                        href={registration.submission_url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-xs underline hover:text-green-300"
+                                      >
+                                        View
+                                      </a>
+                                      <button
+                                        onClick={handleDeleteSubmission}
+                                        disabled={uploading}
+                                        className="text-xs text-red-400 hover:text-red-300 flex items-center gap-1"
+                                        title="Delete Submission"
+                                      >
+                                        <Trash2 className="w-3 h-3" />
+                                      </button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <>
+                                    {/* Upload Section */}
+                                    <div className="relative space-y-3">
+                                      {!selectedFile ? (
+                                        <>
+                                          <input
+                                            type="file"
+                                            accept=".pdf,.pptx,.ppt"
+                                            className="sr-only"
+                                            id="ppt-upload"
+                                            onChange={handleFileSelect}
+                                            disabled={uploading}
+                                          />
+                                          <label
+                                            htmlFor="ppt-upload"
+                                            className={`block w-full cursor-pointer hover:opacity-90 active:scale-[0.99] transition-all ${uploading ? 'pointer-events-none opacity-50' : ''}`}
+                                          >
+                                            <div className="w-full bg-purple-600 hover:bg-purple-700 text-white rounded-md h-10 px-4 py-2 flex items-center justify-center transition-colors">
+                                              <span className="flex items-center justify-center w-full font-medium text-sm">
                                                 {uploading ? (
-                                                  <>Uploading... <div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" /></>
+                                                  <>Processing... <div className="w-4 h-4 ml-2 border-2 border-white/30 border-t-white rounded-full animate-spin" /></>
                                                 ) : (
-                                                  "Submit"
+                                                  <>Select Presentation <Upload className="w-4 h-4 ml-2" /></>
                                                 )}
-                                              </button>
-                                              <button
-                                                onClick={() => setSelectedFile(null)}
-                                                disabled={uploading}
-                                                className="px-4 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-sm font-medium py-2 rounded-md transition-colors"
-                                              >
-                                                Delete
-                                              </button>
+                                              </span>
                                             </div>
+                                          </label>
+                                        </>
+                                      ) : (
+                                        <div className="p-4 bg-zinc-900 border border-white/10 rounded-lg space-y-3 animate-in fade-in slide-in-from-bottom-2">
+                                          <div className="flex items-center gap-3">
+                                            <div className="p-2 bg-purple-500/20 rounded text-purple-400">
+                                              <FileText className="w-5 h-5" />
+                                            </div>
+                                            <div className="flex-1 min-w-0">
+                                              <p className="text-sm font-medium text-white truncate">{selectedFile.name}</p>
+                                              <p className="text-xs text-zinc-500">{(selectedFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                                            </div>
+                                            <button
+                                              onClick={() => setSelectedFile(null)}
+                                              className="p-1 hover:bg-white/10 rounded text-zinc-400 hover:text-white transition-colors"
+                                              title="Remove file"
+                                            >
+                                              <div className="w-4 h-4 rounded-full border border-current flex items-center justify-center">x</div>
+                                            </button>
                                           </div>
-                                        )}
-                                      </div>
-                                      <p className="text-[10px] text-zinc-500 text-center">
-                                        Max size: 10MB. Formats: PDF, PPTX
-                                      </p>
-                                    </>
-                                  )}
-                                </div>
-                              )
-                            ) : (
-                              isRound2Ended ? (
-                                <div className="p-3 bg-red-900/10 border border-red-900/20 rounded-lg flex items-center gap-2 text-red-400 text-sm">
-                                  <Lock className="w-4 h-4" />
-                                  Round 2 has ended.
-                                </div>
-                              ) : (
-                                <div className="p-3 bg-zinc-800/50 rounded-lg flex items-center justify-between text-zinc-500 text-sm">
-                                  <span>Round 2 is not active yet</span>
-                                  <Lock className="w-4 h-4" />
-                                </div>
-                              )
+
+                                          <div className="flex gap-3">
+                                            <button
+                                              onClick={handleUploadSubmission}
+                                              disabled={uploading}
+                                              className="flex-1 bg-green-600 hover:bg-green-700 text-white text-sm font-medium py-2 rounded-md transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                                            >
+                                              {uploading ? (
+                                                <>Uploading... <div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" /></>
+                                              ) : (
+                                                "Submit"
+                                              )}
+                                            </button>
+                                            <button
+                                              onClick={() => setSelectedFile(null)}
+                                              disabled={uploading}
+                                              className="px-4 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-sm font-medium py-2 rounded-md transition-colors"
+                                            >
+                                              Delete
+                                            </button>
+                                          </div>
+                                        </div>
+                                      )}
+                                    </div>
+                                    <p className="text-[10px] text-zinc-500 text-center">
+                                      Max size: 10MB. Formats: PDF, PPTX
+                                    </p>
+                                  </>
+                                )}
+                              </div>
                             )
+                              : (
+                                isRound2Ended ? (
+                                  <div className="p-3 bg-red-900/10 border border-red-900/20 rounded-lg flex items-center gap-2 text-red-400 text-sm">
+                                    <Lock className="w-4 h-4" />
+                                    Round 2 has ended.
+                                  </div>
+                                ) : (
+                                  <div className="p-3 bg-zinc-800/50 rounded-lg flex items-center justify-between text-zinc-500 text-sm">
+                                    <span>Round 2 is not active yet</span>
+                                    <Lock className="w-4 h-4" />
+                                  </div>
+                                )
+                              )
                           ) : (
                             <div className="p-3 bg-red-900/10 border border-red-900/20 rounded-lg flex items-center justify-between text-red-400 text-sm">
                               <span className="flex items-center gap-2">
@@ -835,6 +829,8 @@ export default function EventDetails({
           </button>
         )}
       </div>
+
+
 
     </div>
   );
