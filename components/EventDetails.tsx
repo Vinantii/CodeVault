@@ -583,8 +583,8 @@ export default function EventDetails({
                               <div className="w-full space-y-3">
                                 {/* Status / Existing Submission */}
                                 {registration?.submission_url &&
-                                  registration.submission_url !== 'not uploaded' &&
-                                  registration.submission_url.length > 10 ? (
+                                  typeof registration.submission_url === "string" &&
+                                  registration.submission_url.startsWith("http") ? (
                                   <div className="p-3 bg-green-500/10 border border-green-500/20 rounded-lg flex items-center justify-between text-green-400 text-sm">
                                     <div className="flex items-center gap-2">
                                       <CheckCircle2 className="w-4 h-4" />
