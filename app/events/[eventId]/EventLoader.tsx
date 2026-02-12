@@ -10,6 +10,7 @@ export default async function EventLoader({
 
   const supabase = await createClient();
 
+  // 1. Fetch Event
   const { data: event, error } = await supabase
     .from("events")
     .select("*")
@@ -17,8 +18,42 @@ export default async function EventLoader({
     .single();
 
   if (error || !event) {
-    return <div>Event not found</div>;
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-black text-white">
+        <p>Event not found</p>
+      </div>
+    );
   }
 
-  return <EventDetails event={event} />;
+  // ------------------------------
+  // DATE OVERRIDES REMOVED
+  // ------------------------------
+
+  // --- TESTING: FORCE ROUND 2 ---
+  // event.current_round = 'Round 2';
+  // ------------------------------
+
+  // 2. Fetch User & Profile (MOVED TO CLIENT)
+  // We no longer fetch user/registration on the server to prevent blocking navigation.
+  const user = null;
+  const profile = null;
+  const isRegistered = false;
+  const registration = null;
+
+  /*
+  // OLD SERVER-SIDE LOGIC REMOVED
+  const { data: { user } } = await supabase.auth.getUser();
+  ...
+  */
+
+  return (
+    <EventDetails
+      event={event}
+      user={user}
+      profile={profile}
+      isRegistered={isRegistered}
+      registration={registration}
+      teamCode={(profile as any)?.team_code}
+    />
+  );
 }

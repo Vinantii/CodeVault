@@ -17,6 +17,7 @@ export function LoginForm({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
 
   const router = useRouter();
@@ -44,7 +45,14 @@ export function LoginForm({
 
       if (error) throw error;
 
-      router.push("/protected");
+      if (error) throw error;
+
+      // Check for redirect URL
+      const redirectUrl = localStorage.getItem("postLoginRedirect") || "/";
+      localStorage.removeItem("postLoginRedirect"); // Clear it after use check
+
+      router.push(redirectUrl);
+      router.refresh();
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred");
     } finally {
