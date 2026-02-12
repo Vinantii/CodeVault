@@ -21,7 +21,8 @@ import {
   Upload,
   FileText,
   AlertCircle,
-  Trash2
+  Trash2,
+  Loader2
 } from "lucide-react";
 
 type Props = {
@@ -344,14 +345,14 @@ export default function EventDetails({
             <div className="hidden md:flex flex-col gap-3 min-w-[200px] items-end">
               {isRegistered ? (
                 <div className="w-full flex flex-col gap-2">
-                  <button disabled className="w-full px-6 py-3 bg-zinc-800 text-green-400 border border-green-900/30 rounded-lg font-medium cursor-not-allowed flex items-center justify-center gap-2">
+                  <button disabled className="w-full px-6 py-4 bg-[#0D0D10] text-[#EDCBA8] border border-[#EDCBA8]/20 rounded-2xl font-bold cursor-not-allowed flex items-center justify-center gap-2 uppercase tracking-widest text-sm shadow-[0_0_20px_-10px_rgba(237,203,168,0.1)]">
                     <CheckCircle2 className="w-4 h-4" />
                     Registered
                   </button>
                   {teamCode && (
-                    <div className="text-center p-2 bg-zinc-900/50 border border-white/10 rounded-lg">
-                      <p className="text-[10px] uppercase text-zinc-500 font-bold mb-1">Your Team Code</p>
-                      <p className="text-lg font-mono font-bold text-white tracking-widest select-all">{teamCode}</p>
+                    <div className="text-center p-3 bg-[#EDCBA8]/5 border border-[#EDCBA8]/10 rounded-xl">
+                      <p className="text-[9px] uppercase text-[#EDCBA8]/60 font-bold mb-1 tracking-widest">Your Team Code</p>
+                      <p className="text-lg font-mono font-bold text-[#EDCBA8] tracking-[0.2em] select-all">{teamCode}</p>
                     </div>
                   )}
                 </div>
@@ -359,9 +360,17 @@ export default function EventDetails({
                 <button
                   onClick={handleRegister}
                   disabled={!isRegistrationOpen || isLoadingUser}
-                  className="w-full px-6 py-3 bg-white text-black hover:bg-zinc-200 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg font-bold transition-all shadow-[0_0_20px_rgba(255,255,255,0.1)] hover:shadow-[0_0_25px_rgba(255,255,255,0.2)]"
+                  className="w-full px-6 py-4 bg-[#EDCBA8] text-black hover:bg-[#f2dbbe] disabled:opacity-50 disabled:cursor-not-allowed rounded-2xl font-black uppercase tracking-widest transition-all shadow-[0_0_30px_-5px_rgba(237,203,168,0.3)] hover:shadow-[0_0_40px_-5px_rgba(237,203,168,0.5)] transform hover:-translate-y-0.5"
                 >
-                  {isLoadingUser ? "Checking status..." : !isRegistrationOpen ? "Registration Closed" : "Register Now"}
+                  {isLoadingUser ? (
+                    <span className="flex items-center justify-center gap-2">
+                      <Loader2 className="animate-spin w-4 h-4" /> Checking...
+                    </span>
+                  ) : !isRegistrationOpen ? (
+                    "Registration Closed"
+                  ) : (
+                    "Register Now"
+                  )}
                 </button>
               )}
               {new Date(event.registration_end).getFullYear() !== 2099 && (
