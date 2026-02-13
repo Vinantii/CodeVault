@@ -1,46 +1,50 @@
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { AlertTriangle, ChevronRight } from "lucide-react";
 
 export default async function OnboardingAlert() {
   const supabase = await createClient();
 
-  // 1. Get User
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
   if (!user) return null;
 
-  // 2. Check Profile
   const { data: profile } = await supabase
     .from("profiles")
     .select("full_name, phone, college_name")
     .eq("id", user.id)
     .single();
 
-  // Check if profile is complete (add any other required fields here)
   const isComplete =
     profile && profile.full_name && profile.phone && profile.college_name;
 
-  // 3. If complete, render nothing
   if (isComplete) return null;
 
-  // 4. Render the Alert (Styled like EnvVarWarning)
   return (
-    <div className="w-full flex justify-center py-2 bg-yellow-50 dark:bg-yellow-900/10 border-b border-yellow-200 dark:border-yellow-800">
-      <div className="flex gap-4 items-center">
-        <Badge variant={"outline"} className="font-normal border-yellow-500 text-yellow-700 dark:text-yellow-400">
-          ⚠️ Profile Incomplete: Event registration is locked
-        </Badge>
-        <div className="flex gap-2">
-          <Button asChild size="sm" variant={"default"} className="bg-yellow-600 hover:bg-yellow-700 text-white border-none">
-            <Link href="/onboarding">
-              Complete Setup
-            </Link>
-          </Button>
+    <div className="w-full bg-[#EDCBA8]/5 border-b border-[#EDCBA8]/10 backdrop-blur-md sticky top-20 z-40 animate-in slide-in-from-top duration-500">
+      <div className="max-w-6xl mx-auto px-6 py-3 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-full bg-[#EDCBA8]/10 flex items-center justify-center text-[#EDCBA8]">
+            <AlertTriangle size={16} />
+          </div>
+          <div className="flex flex-col">
+            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#EDCBA8]">Action Required</span>
+            <span className="text-xs text-[#94A3B8] font-medium">Profile Incomplete: Event registration is currently locked.</span>
+          </div>
         </div>
+
+        <Link
+          href="/onboarding"
+          className="group relative overflow-hidden rounded-xl active:scale-[0.98] transition-all duration-300 w-full sm:w-auto"
+        >
+          <div className="absolute inset-0 bg-[#EDCBA8] group-hover:bg-[#f2dbbe] transition-colors duration-300"></div>
+          <div className="relative py-2 px-6 flex items-center justify-center gap-2 text-black font-black text-[10px] uppercase tracking-widest">
+            <span>Complete Setup</span>
+            <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />
+          </div>
+        </Link>
       </div>
     </div>
   );
