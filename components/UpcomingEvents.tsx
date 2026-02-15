@@ -1,7 +1,11 @@
 import DashboardEvents from "@/components/DashboardEvents";
 import { createClient } from "@/lib/supabase/server";
 
-export default async function UpcomingEvents() {
+interface UpcomingEventsProps {
+  userId: string;
+}
+
+export default async function UpcomingEvents({ userId }: UpcomingEventsProps) {
   const supabase = await createClient();
 
   const { data: events, error } = await supabase
