@@ -6,13 +6,13 @@ import { LayoutTextFlip } from "./ui/layout-text-flip";
 import { hyperspeedPresets } from "./ui/HyperSpeedPresets";
 
 // 1. Fix: Explicitly type the dynamic components so TS knows about their props
-const Hyperspeed = dynamic(() => import("./ui/Hyperspeed").then((mod) => mod.default), { 
+const Hyperspeed = dynamic(() => import("./ui/Hyperspeed").then((mod) => mod.default), {
   ssr: false,
-  loading: () => <div className="absolute inset-0 bg-black" /> 
+  loading: () => <div className="absolute inset-0 bg-black" />
 });
 
-const Meteors = dynamic(() => import("./ui/meteors").then((mod) => mod.Meteors), { 
-  ssr: false 
+const Meteors = dynamic(() => import("./ui/meteors").then((mod) => mod.Meteors), {
+  ssr: false
 });
 
 const Hero = () => {
@@ -26,11 +26,11 @@ const Hero = () => {
       {/* Background Layer 2: Meteors */}
       <div className="absolute inset-0 z-[5] overflow-hidden pointer-events-none">
         <Meteors
-          number={20}
+          number={30}
           minDelay={0}
-          maxDelay={5}
-          minDuration={3}
-          maxDuration={7}
+          maxDelay={15}
+          minDuration={4}
+          maxDuration={10}
           className="bg-[#EDCBA8]"
         />
       </div>
