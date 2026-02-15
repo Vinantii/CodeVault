@@ -133,13 +133,16 @@ export function LoginForm({
             </div>
           </div>
 
-          <div className="flex justify-center py-2">
+          <div className="flex justify-center py-2 w-full overflow-hidden">
             <Turnstile
               siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
               onSuccess={(token) => setCaptchaToken(token)}
               onError={() => setError("CAPTCHA validation failed")}
               onExpire={() => setCaptchaToken(null)}
-              options={{ theme: 'dark' }}
+              options={{
+                theme: 'dark',
+                size: 'flexible'
+              }}
             />
           </div>
 
