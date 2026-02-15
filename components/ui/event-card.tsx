@@ -1,9 +1,11 @@
 "use client";
 
 import React from "react";
+import { useRouter } from "next/navigation";
 import { CardBody, CardContainer, CardItem } from "./3d-card";
 
 type EventCardProps = {
+  id: string;
   title: string;
   description: string;
   image: string;
@@ -12,15 +14,38 @@ type EventCardProps = {
 };
 
 export default function EventCard({
+  id,
   title,
   description,
   image,
   primaryAction = "Register",
   secondaryAction = "Know More",
 }: EventCardProps) {
+  const router = useRouter();
+
+  const handleOpenDetails = () => {
+    router.push(`/events/${id}`);
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      handleOpenDetails();
+    }
+  };
+
   return (
-    <CardContainer className="inter-var">
+    <CardContainer
+      className="inter-var"
+      containerClassName="py-[14px] cursor-pointer"
+      onClick={handleOpenDetails}
+    >
       <CardBody
+        role="link"
+        tabIndex={0}
+        aria-label={`Open details for ${title}`}
+        onClick={handleOpenDetails}
+        onKeyDown={handleKeyDown}
         className="
         relative group/card
         bg-[#111111]
@@ -28,14 +53,14 @@ export default function EventCard({
         rounded-xl p-6
         w-full h-full
         flex flex-col
+        cursor-pointer
         transition-all duration-300
         overflow-hidden
         "
       >
-
-        {/* ✨ LARGE SOFT GOLD CORNER AURA */}
+        {/* LARGE SOFT GOLD CORNER AURA */}
         <div
-        className="
+          className="
         pointer-events-none
         absolute -top-48 -right-48
         h-[32rem] w-[32rem]
@@ -59,7 +84,7 @@ export default function EventCard({
 
         <CardItem
           as="p"
-          className="relative z-10 text-neutral-400 text-sm mt-2"
+          className="relative z-10 text-neutral-400 text-sm mt-2 md:h-[80px] md:overflow-hidden"
         >
           {description}
         </CardItem>
@@ -84,13 +109,17 @@ export default function EventCard({
         <div className="relative z-10 flex justify-between items-center mt-auto pt-6">
           <CardItem
             as="button"
+            type="button"
+            onClick={handleOpenDetails}
             className="text-xs text-neutral-300 hover:text-white transition"
           >
-            {secondaryAction} →
+            {secondaryAction} {"\u2192"}
           </CardItem>
 
           <CardItem
             as="button"
+            type="button"
+            onClick={handleOpenDetails}
             className="
             px-4 py-2 rounded-full
             bg-white text-black
@@ -102,7 +131,6 @@ export default function EventCard({
             {primaryAction}
           </CardItem>
         </div>
-
       </CardBody>
     </CardContainer>
   );

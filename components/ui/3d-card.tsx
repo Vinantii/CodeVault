@@ -17,10 +17,12 @@ export const CardContainer = ({
   children,
   className,
   containerClassName,
+  onClick,
 }: {
   children?: React.ReactNode;
   className?: string;
   containerClassName?: string;
+  onClick?: React.MouseEventHandler<HTMLDivElement>;
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isMouseEntered, setIsMouseEntered] = useState(false);
@@ -49,6 +51,7 @@ export const CardContainer = ({
           containerClassName
         )}
         style={{ perspective: "1000px" }}
+        onClick={onClick}
       >
         <div
           ref={containerRef}
@@ -71,16 +74,18 @@ export const CardContainer = ({
 export const CardBody = ({
   children,
   className,
+  ...rest
 }: {
   children: React.ReactNode;
   className?: string;
-}) => {
+} & React.HTMLAttributes<HTMLDivElement>) => {
   return (
     <div
       className={cn(
         "h-96 w-96 [transform-style:preserve-3d] [&>*]:[transform-style:preserve-3d]",
         className
       )}
+      {...rest}
     >
       {children}
     </div>
