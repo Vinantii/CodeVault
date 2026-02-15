@@ -253,7 +253,6 @@ export default function Navbar() {
 
 import Link from "next/link";
 import Image from "next/image";
-import logo from "./images/logo.jpg";
 
 const Logo = () => {
     return (
@@ -262,7 +261,7 @@ const Logo = () => {
             className="relative z-20 mr-4 flex items-center space-x-3 px-2 py-1 text-sm font-normal text-white"
         >
             <div className="h-10 w-10 rounded-full bg-[#EDCBA8] flex items-center justify-center overflow-hidden">
-                <Image src={logo} alt="DCG Logo" width={60} height={60} className="object-cover" />
+                <Image src="/images/logo.jpg" alt="DCG Logo" width={60} height={60} className="object-cover" />
             </div>
             <span className="font-bold text-xl tracking-tighter text-white">DCG</span>
         </Link>
