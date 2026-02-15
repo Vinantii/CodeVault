@@ -1,10 +1,9 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import { useState, useEffect } from "react";
-import { useRouter, useParams } from "next/navigation"; // 1. Import useParams
+import { useState, useEffect, Suspense } from "react";
+import { useRouter, useParams } from "next/navigation";
 
-// ... (Keep your Alert and Spinner components same as before) ...
 const Alert = ({ type, message }: { type: 'error' | 'success', message: string }) => (
   <div className={`p-4 rounded-md mb-4 text-sm ${
     type === 'error' ? 'bg-red-50 text-red-900 border border-red-200' : 'bg-green-50 text-green-900 border border-green-200'
@@ -14,17 +13,18 @@ const Alert = ({ type, message }: { type: 'error' | 'success', message: string }
 );
 
 const Spinner = () => (
-  <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+  <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
   </svg>
 );
 
-export default function UploadPage() {
+// 1. Isolate the logic that uses useParams
+function UploadContent() {
   const supabase = createClient();
   const router = useRouter();
-  const params = useParams(); // 2. Get the Event ID from URL
-  const eventId = params.eventId as string;
+  const params = useParams(); 
+  const eventId = params?.eventId as string;
 
   const [status, setStatus] = useState<'idle' | 'checking' | 'uploading' | 'success' | 'error'>('checking');
   const [message, setMessage] = useState("");
@@ -41,12 +41,11 @@ export default function UploadPage() {
 
       console.log("Checking for Event ID:", eventId);
 
-      // --- FIX: Filter by BOTH User AND Event ID ---
       const { data: team, error } = await supabase
         .from('teams')
         .select('id, team_name, round2_qualified')
         .eq('leader_user_id', user.id)
-        .eq('event_id', eventId) // 3. The Critical Fix
+        .eq('event_id', eventId) 
         .single();
 
       if (error || !team) {
@@ -66,7 +65,7 @@ export default function UploadPage() {
     }
     
     if(eventId) checkQualification();
-  }, [eventId]);
+  }, [eventId, supabase]);
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files || e.target.files.length === 0) return;
@@ -76,7 +75,6 @@ export default function UploadPage() {
     setStatus('uploading');
     setMessage("");
 
-    // Validate Size
     if (file.size > 10 * 1024 * 1024) {
       setStatus('error');
       setMessage("File too large. Max 10MB.");
@@ -84,7 +82,6 @@ export default function UploadPage() {
     }
 
     try {
-      // Rename file to Team ID
       const fileExt = file.name.split('.').pop();
       const secureFileName = `${teamId}.${fileExt}`;
 
@@ -94,7 +91,6 @@ export default function UploadPage() {
 
       if (uploadError) throw uploadError;
 
-      // Log the submission linked to this event
       await supabase.from('project_submissions').upsert({
          team_id: teamId,
          file_name: file.name,
@@ -114,7 +110,7 @@ export default function UploadPage() {
   if (status === 'checking') return <div className="p-10 text-center">Verifying Event Eligibility...</div>;
 
   return (
-    <div className="max-w-xl mx-auto mt-10 p-6 bg-white border rounded-lg shadow-sm">
+    <div className="max-w-xl mx-auto mt-10 p-6 bg-white border rounded-lg shadow-sm text-black">
       <h1 className="text-2xl font-bold mb-2">Submit Presentation</h1>
       <p className="text-xs text-gray-400 mb-6">Event ID: {eventId}</p>
       
@@ -135,10 +131,19 @@ export default function UploadPage() {
       )}
 
       {status === 'success' && (
-        <button onClick={() => router.push('/dashboard')} className="mt-4 w-full bg-black text-white py-2 rounded">
+        <button onClick={() => router.push('/protected/dashboard')} className="mt-4 w-full bg-black text-white py-2 rounded">
           Back to Dashboard
         </button>
       )}
     </div>
+  );
+}
+
+// 2. Wrap the content component in Suspense
+export default function UploadPage() {
+  return (
+    <Suspense fallback={<div className="p-10 text-center text-white"><Spinner /></div>}>
+      <UploadContent />
+    </Suspense>
   );
 }
