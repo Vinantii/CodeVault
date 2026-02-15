@@ -43,20 +43,26 @@ export const Meteors = ({
 
   return (
     <>
-      {[...meteorStyles].map((style, idx) => (
-        // Meteor Head
+      {meteorStyles.map((style, idx) => (
         <span
           key={idx}
-          style={{ ...style }}
-          className={cn(
-            "animate-meteor pointer-events-none absolute size-0.5 rotate-[var(--angle)] rounded-full bg-zinc-500 shadow-[0_0_0_1px_#ffffff10]",
-            className
-          )}
+          className="absolute top-0 left-0 pointer-events-none"
+          style={{
+            ...style,
+            transform: `rotate(${(style as any)["--angle"] || "-215deg"})`,
+          }}
         >
-          {/* Meteor Tail */}
-          <div className="pointer-events-none absolute top-1/2 -z-10 h-px w-[50px] -translate-y-1/2 bg-gradient-to-r from-zinc-500 to-transparent" />
+          <span
+            className={cn(
+              "animate-meteor absolute top-0 left-0 size-1 rounded-full bg-[#EDCBA8] shadow-[0_0_0_2px_rgba(237,203,168,0.2)]",
+              className
+            )}
+          >
+            {/* Meteor Tail */}
+            <div className="pointer-events-none absolute top-1/2 right-[1px] h-px w-[100px] -translate-y-1/2 bg-gradient-to-l from-[#EDCBA8] to-transparent" />
+          </span>
         </span>
       ))}
     </>
-  )
-}
+  );
+};

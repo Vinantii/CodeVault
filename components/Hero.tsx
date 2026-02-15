@@ -24,14 +24,14 @@ const Hero = () => {
       </div>
 
       {/* Background Layer 2: Meteors */}
-      <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+      <div className="absolute inset-0 z-[5] overflow-hidden pointer-events-none">
         <Meteors
-          number={12}
-          minDelay={2}
-          maxDelay={10}
-          minDuration={10}
-          maxDuration={20}
-          className="bg-[#EDCBA8] shadow-[0_0_0_1px_#EDCBA820]"
+          number={20}
+          minDelay={0}
+          maxDelay={5}
+          minDuration={3}
+          maxDuration={7}
+          className="bg-[#EDCBA8]"
         />
       </div>
 

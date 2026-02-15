@@ -3,6 +3,7 @@ import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
 
 import {
     Navbar as ResizableNavbar,
@@ -35,8 +36,8 @@ const AuthToggle = ({ user }: { user: any }) => {
 
     const loggedInItems: AuthItem[] = [
         { name: "Dashboard", href: "/protected/dashboard" },
-        { 
-            name: "Sign Out", 
+        {
+            name: "Sign Out",
             href: "#",
             onClick: async (e: React.MouseEvent) => {
                 e.preventDefault();
@@ -103,6 +104,7 @@ export default function Navbar() {
     const router = useRouter();
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [user, setUser] = useState<any>(null);
+    const [activeSection, setActiveSection] = useState<string>("/#hero");
     const supabase = createClient();
 
     useEffect(() => {
@@ -116,8 +118,41 @@ export default function Navbar() {
             setUser(session?.user ?? null);
         });
 
+        // SECTION OBSERVER FOR HIGHLIGHTING
+        const sectionIds = ["hero", "about", "events", "team", "contact"];
+        const observerOptions = {
+            root: null,
+            rootMargin: "-20% 0px -70% 0px",
+            threshold: 0
+        };
+
+        const observerCallback = (entries: IntersectionObserverEntry[]) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    setActiveSection(`/#${entry.target.id}`);
+                }
+            });
+        };
+
+        const observer = new IntersectionObserver(observerCallback, observerOptions);
+
+        sectionIds.forEach((id) => {
+            const element = document.getElementById(id);
+            if (element) observer.observe(element);
+        });
+
+        // Update active section on hash change
+        const handleHashChange = () => {
+            if (window.location.hash) {
+                setActiveSection(`/${window.location.hash}`);
+            }
+        };
+        window.addEventListener("hashchange", handleHashChange);
+
         return () => {
             subscription.unsubscribe();
+            observer.disconnect();
+            window.removeEventListener("hashchange", handleHashChange);
         };
     }, []);
 
@@ -132,13 +167,14 @@ export default function Navbar() {
     return (
         <ResizableNavbar>
             <NavBody className="bg-transparent shadow-none justify-center">
-                <div className="flex items-center gap-20 rounded-full border-1 border-[#4f4f4f]/90 bg-black/60 px-4 py-2 backdrop-blur">
+                <div className="flex items-center gap-20 rounded-full border border-[#4f4f4f]/90 bg-black/60 px-4 py-2 backdrop-blur">
                     <div className="flex items-center gap-4">
                         <Logo />
                     </div>
                     <NavItems
                         items={navItems}
                         className="static inset-auto w-auto flex-none"
+                        activeItem={activeSection}
                     />
                     <div className="hidden lg:flex items-center">
                         <AuthToggle user={user} />
@@ -152,11 +188,23 @@ export default function Navbar() {
                     <MobileNavToggle isOpen={isMobileMenuOpen} onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} />
                 </MobileNavHeader>
                 <MobileNavMenu isOpen={isMobileMenuOpen} onClose={() => setIsMobileMenuOpen(false)}>
-                    {navItems.map((item, idx) => (
-                        <a key={idx} href={item.link} className="text-lg font-medium text-[#EDCBA8] hover:text-white transition-colors">
-                            {item.name}
-                        </a>
-                    ))}
+                    {navItems.map((item, idx) => {
+                        const isActive = activeSection === item.link || (activeSection === "" && item.link === "/#hero");
+                        return (
+                            <a
+                                key={idx}
+                                href={item.link}
+                                onClick={() => setIsMobileMenuOpen(false)}
+                                className={cn(
+                                    "text-lg font-medium transition-colors duration-200 flex items-center gap-2",
+                                    isActive ? "text-white" : "text-[#EDCBA8]/60 hover:text-[#EDCBA8]"
+                                )}
+                            >
+                                {isActive && <div className="w-1.5 h-1.5 rounded-full bg-[#EDCBA8]" />}
+                                {item.name}
+                            </a>
+                        );
+                    })}
                     <div className="flex w-full flex-col gap-3 pt-2">
                         {user ? (
                             <>
@@ -211,11 +259,12 @@ const Logo = () => {
     return (
         <Link
             href="/"
-            className="relative z-20 mr-4 flex items-center space-x-2 px-2 py-1 text-sm font-normal text-white"
+            className="relative z-20 mr-4 flex items-center space-x-3 px-2 py-1 text-sm font-normal text-white"
         >
             <div className="h-10 w-10 rounded-full bg-[#EDCBA8] flex items-center justify-center overflow-hidden">
                 <Image src={logo} alt="DCG Logo" width={60} height={60} className="object-cover" />
             </div>
+            <span className="font-bold text-xl tracking-tighter text-white">DCG</span>
         </Link>
     );
 };
