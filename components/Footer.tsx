@@ -1,9 +1,16 @@
 "use client";
 
+import React, { useEffect, useState } from "react";
 import { DottedMap } from "./ui/DottedMap";
-import { ThemeSwitcher } from "@/components/theme-switcher";
 
 export default function Footer() {
+  // Use state to handle the year to prevent Next.js hydration mismatch (new Date() error)
+  const [year, setYear] = useState<number | null>(null);
+
+  useEffect(() => {
+    setYear(new Date().getFullYear());
+  }, []);
+
   return (
     <footer className="relative bg-black text-gray-300 py-8 md:py-16 overflow-hidden">
       <DottedMap />
@@ -48,18 +55,17 @@ export default function Footer() {
         </div>
       </div>
 
-      {/* Merged Bottom Bar: Copyright, System Info & Theme Switcher */}
+      {/* Bottom Bar: Copyright & System Info (ThemeSwitcher Removed) */}
       <div className="relative max-w-6xl mx-auto px-6 mt-12 pt-8 border-t border-gray-800 flex flex-col md:flex-row items-center justify-between gap-6">
         <p className="text-xs text-gray-500 text-center md:text-left">
-          © {new Date().getFullYear()} DJS Consulting Group. Architected for Professional Excellence.
+          © {year ?? "2026"} DJS Consulting Group. Architected for Professional Excellence.
         </p>
 
         <div className="flex items-center gap-8">
-          <div className="hidden md:flex flex-col items-end gap-1">
+          <div className="flex flex-col items-center md:items-end gap-1">
             <p className="text-[9px] text-gray-500 uppercase tracking-[0.3em] font-bold">System Integrity</p>
             <p className="text-[11px] text-purple-400/80 font-mono font-medium tracking-tight">Authenticated Node: Alpha-7</p>
           </div>
-          <ThemeSwitcher />
         </div>
       </div>
     </footer>

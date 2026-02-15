@@ -1,10 +1,19 @@
 "use client";
 
 import React from "react";
-import Hyperspeed from "./ui/Hyperspeed";
-import { hyperspeedPresets } from "./ui/HyperSpeedPresets";
-import { Meteors } from "./ui/meteors";
+import dynamic from "next/dynamic";
 import { LayoutTextFlip } from "./ui/layout-text-flip";
+import { hyperspeedPresets } from "./ui/HyperSpeedPresets";
+
+// 1. Fix: Explicitly type the dynamic components so TS knows about their props
+const Hyperspeed = dynamic(() => import("./ui/Hyperspeed").then((mod) => mod.default), { 
+  ssr: false,
+  loading: () => <div className="absolute inset-0 bg-black" /> 
+});
+
+const Meteors = dynamic(() => import("./ui/meteors").then((mod) => mod.Meteors), { 
+  ssr: false 
+});
 
 const Hero = () => {
   return (
@@ -45,7 +54,7 @@ const Hero = () => {
         </div>
       </div>
 
-      {/* Overlay Gradient for better text readability if needed */}
+      {/* Overlay Gradient */}
       <div className="absolute inset-0 z-[1] bg-gradient-to-t from-black via-transparent to-black/50 pointer-events-none" />
     </section>
   );

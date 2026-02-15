@@ -7,7 +7,7 @@ import Navbar from '@/components/Navbar';
 import Hero from '@/components/Hero';
 import PastEvents from '@/components/Pastevents';
 import TeamSection from '@/components/TeamSection';
-import { GlobeDemo } from '@/components/GlobeDemo';
+import GlobeWrapper from '@/components/GlobeWrapper';
 import ContactSection from '@/components/ContactSection';
 import Footer from '@/components/Footer';
 
@@ -46,7 +46,7 @@ export default function Home() {
               data-nav="About Us"
               className="w-full scroll-mt-24 pt-10 pb-6 sm:py-16 px-6 sm:px-10 text-white z-10"
             >
-              <GlobeDemo />
+              <GlobeWrapper />
             </section>
 
             {/* EVENTS SECTION */}
