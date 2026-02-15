@@ -2,7 +2,7 @@ import DashboardEvents from "@/components/DashboardEvents";
 import { createClient } from "@/lib/supabase/server";
 
 interface UpcomingEventsProps {
-  userId: string;
+  userId?: string;
 }
 
 export default async function UpcomingEvents({ userId }: UpcomingEventsProps) {
