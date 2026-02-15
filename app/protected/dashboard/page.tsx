@@ -1,8 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import UserInfoCard from "./UserInfoCard";
 import StatsCards from "./StatsCards";
-import NextEventCard from "./NextEventCard";
-import TeamCard from "./TeamCard";
 import UpcomingEvents from "@/components/UpcomingEvents";
 import { Suspense } from "react";
 
@@ -33,20 +32,14 @@ export default async function UserDashboard() {
         {/* LEFT SIDE */}
         <div className="lg:col-span-1 space-y-6">
 
+          <UserInfoCard userId={user.id} />
+
           <StatsCards count={count ?? 0} />
-
-          <NextEventCard userId={user.id} />
-
-          <TeamCard userId={user.id} />
 
         </div>
 
         {/* RIGHT SIDE */}
         <div className="lg:col-span-2">
-
-          <h2 className="text-xl font-semibold mb-4">
-            Upcoming Events
-          </h2>
 
           <Suspense fallback={<p>Loading events...</p>}>
             <UpcomingEvents userId={user.id} />
