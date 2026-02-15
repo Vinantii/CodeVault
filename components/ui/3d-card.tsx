@@ -104,7 +104,7 @@ export const CardItem = ({
   rotateZ = 0,
   ...rest
 }: {
-  as?: React.ElementType;
+  as?: any; 
   children: React.ReactNode;
   className?: string;
   translateX?: number | string;
@@ -129,7 +129,7 @@ export const CardItem = ({
       ref.current.style.transform =
         "translateX(0px) translateY(0px) translateZ(0px)";
     }
-  }, [isMouseEntered]);
+  }, [isMouseEntered, translateX, translateY, translateZ]);
 
   return (
     <Tag
