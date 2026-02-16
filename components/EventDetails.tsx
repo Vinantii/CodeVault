@@ -288,10 +288,13 @@ export default function EventDetails({
             DJS CONSULTING GROUP
           </Link>
 
-          <Link href="/" className="text-sm font-medium text-gray-400 hover:text-white transition-colors flex items-center gap-2">
+          <button
+            onClick={() => router.back()}
+            className="text-sm font-medium text-gray-400 hover:text-white transition-colors flex items-center gap-2"
+          >
             <ArrowLeft className="w-4 h-4" />
             Back to Events
-          </Link>
+          </button>
         </div>
       </nav>
 
