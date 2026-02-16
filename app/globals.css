@@ -58,6 +58,15 @@
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
   }
+
+  /* NEW: make page scrollable vertically everywhere */
+  html,
+  body {
+    width: 100%;
+    min-height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
 }
 
 @layer base {

@@ -1,6 +1,6 @@
 'use client'
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import ProfileCard from "./ui/ProfileCard";
 import { CardHoverEffect } from "./ui/CardHoverEffect";
@@ -30,17 +30,30 @@ const cardVariants = {
 };
 
 const TeamSection: React.FC = () => {
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth <= 768);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
+
   const isSingleMember = teamMembers.length === 1;
   const single = teamMembers[0];
 
   return (
-    <section id="team" data-nav="Team" className="scroll-mt-24 w-full mx-auto overflow-x-hidden overflow-y-visible">
-      <div className="px-4 md:px-8 pt-8 md:pt-10 pb-6 md:pb-8">
+    <section
+      id="team"
+      data-nav="Team"
+      className="w-full mx-auto overflow-x-hidden overflow-y-visible"
+    >
+      <div className="px-4 md:px-8 pt-12 md:pt-16 pb-6 md:pb-8">
         <h2
           data-nav-marker="Team"
-          className="text-2xl md:text-3xl font-bold mb-4 md:mb-5 text-center"
+          className="text-2xl md:text-3xl font-bold mb-4 md:mb-5 text-center text-white drop-shadow-[0_0_8px_rgba(0,0,0,0.8)]"
         >
-          Our Mentor
+          <span className="heading-chip">Our Mentor</span>
         </h2>
 
         <div className="flex justify-center items-center mb-4 md:mb-6 w-full">
@@ -61,7 +74,7 @@ const TeamSection: React.FC = () => {
                   handle={mentor.handle}
                   avatarUrl={mentor.avatarUrl}
                   showUserInfo={true}
-                  enableTilt={true}
+                  enableTilt={!isMobile}
                   behindGlowEnabled={false}
                   className="w-full"
                   large={true}
@@ -73,13 +86,13 @@ const TeamSection: React.FC = () => {
 
         <div className="w-full mb-4 md:mb-6 border-b border-white/10" />
 
-        <h2 className="text-2xl md:text-3xl font-bold mb-3 md:mb-4 text-center">
-          Our Team
+        <h2 className="text-2xl md:text-3xl font-bold mb-3 md:mb-4 text-center text-white drop-shadow-[0_0_8px_rgba(0,0,0,0.8)]">
+          <span className="heading-chip">Our Team</span>
         </h2>
       </div>
 
       {isSingleMember ? (
-        <div className="single-team-hero">
+        <div className="single-team-hero mt-4">
           <div className="w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 items-center px-4 md:px-8">
             <div className="space-y-4 md:space-y-6 text-center lg:text-left">
               <h3 className="text-3xl md:text-4xl font-semibold">
@@ -111,7 +124,7 @@ const TeamSection: React.FC = () => {
                     handle={single.handle}
                     avatarUrl={single.avatarUrl}
                     showUserInfo={true}
-                    enableTilt={true}
+                    enableTilt={!isMobile}
                     large={true}
                     className="w-full"
                   />
@@ -122,7 +135,7 @@ const TeamSection: React.FC = () => {
         </div>
       ) : (
         <div className="px-2 md:px-8 pb-8 md:pb-10">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 max-w-[1200px] w-full mx-auto overflow-visible justify-items-stretch">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 max-w-[1200px] w-full mx-auto overflow-visible justify-items-stretch mt-4">
             {teamMembers.map((member, index) => (
               <motion.div
                 key={member.id}
@@ -145,7 +158,7 @@ const TeamSection: React.FC = () => {
                       handle={member.handle}
                       avatarUrl={member.avatarUrl}
                       showUserInfo={true}
-                      enableTilt={true}
+                      enableTilt={!isMobile}
                       className="w-full"
                     />
                   </CardHoverEffect>

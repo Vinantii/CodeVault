@@ -35,7 +35,7 @@
   perspective: 500px;
   transform: translate3d(0, 0, 0.1px);
   position: relative;
-  touch-action: none;
+  touch-action: pan-y;
   width: 100%;
 }
 
@@ -448,12 +448,25 @@
   }
 }
 
+/* Scroll-friendly single member hero, keeps headings visible */
 .single-team-hero {
   width: 100%;
-  min-height: 100vh;
   display: flex;
-  align-items: center;
   justify-content: center;
-  padding: 1rem 1rem 2rem;
+  align-items: flex-start;
+  padding: 0 1rem 2rem;
   box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+  .single-team-hero {
+    align-items: flex-start;
+    padding-top: 1.5rem;
+  }
+}
+.heading-chip {
+  background: radial-gradient(circle, rgba(15,23,42,0.9), rgba(15,23,42,0.4));
+  padding: 0.4rem 1.25rem;
+  border-radius: 9999px;
+  display: inline-block;
 }
