@@ -135,8 +135,8 @@ export function LoginForm({
 
           <div className="space-y-3 pb-2">
             <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#94A3B8]/40 ml-1">Identity Verification</label>
-            <div className="flex justify-center w-full bg-[#000000]/30 border border-[#1E293B] rounded-2xl p-3 sm:p-4 transition-all hover:border-[#EDCBA8]/20">
-              <div className="w-full flex justify-center overflow-hidden">
+            <div className="w-full bg-[#000000]/30 border border-[#1E293B] rounded-2xl overflow-hidden transition-all hover:border-[#EDCBA8]/20 flex justify-center py-2">
+              <div className="scale-[0.85] origin-center">
                 <Turnstile
                   siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
                   onSuccess={(token) => setCaptchaToken(token)}
@@ -147,6 +147,7 @@ export function LoginForm({
                     size: 'normal',
                     appearance: 'always'
                   }}
+                  className="!max-w-full"
                 />
               </div>
             </div>
