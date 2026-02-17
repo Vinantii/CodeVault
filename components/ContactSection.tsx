@@ -29,6 +29,14 @@ export default function ContactSection() {
       linkText: "DJS Consulting Group",
       code: "LINK",
     },
+    {
+      title: "Twitter",
+      description: "Follow us on Twitter.",
+      icon: <Twitter className="w-8 h-8 md:w-12 md:h-12 text-[#EDCBA8] group-hover:text-white transition-colors" />,
+      link: "https://x.com/DjsGroup53299",
+      linkText: "@DjsGroup53299",
+      code: "TWTR",
+    },
   ];
 
   return (
@@ -44,7 +52,7 @@ export default function ContactSection() {
         >
           Contact Us
         </h2>
-        <div className="grid grid-cols-3 gap-2 md:gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-6">
           {contactMethods.map((method, index) => (
             <CometCard key={index}>
               <a

@@ -144,7 +144,7 @@ export function LoginForm({
                   onExpire={() => setCaptchaToken(null)}
                   options={{
                     theme: 'dark',
-                    size: 'flexible',
+                    size: 'normal',
                     appearance: 'always'
                   }}
                 />
