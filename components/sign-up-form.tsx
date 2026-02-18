@@ -8,6 +8,65 @@ import { useState } from "react";
 import { Turnstile } from "@marsidev/react-turnstile";
 import { User, Lock, Mail, ChevronRight, Loader2, Eye, EyeOff } from "lucide-react";
 
+const ALLOWED_DOMAINS = [
+  // Major public providers
+  "gmail.com",
+  "yahoo.com",
+  "ymail.com",
+  "outlook.com",
+  "hotmail.com",
+  "live.com",
+  "msn.com",
+
+  // Yahoo – country variants
+  "yahoo.co.uk",
+  "yahoo.co.in",
+  "yahoo.fr",
+  "yahoo.com.br",
+
+  // Hotmail – country variants
+  "hotmail.co.uk",
+  "hotmail.fr",
+
+  // Regional / ISP providers
+  "aol.com",
+  "comcast.net",
+  "rediffmail.com",
+
+  // France
+  "wanadoo.fr",
+  "orange.fr",
+  "free.fr",
+
+  // Germany
+  "gmx.de",
+  "web.de",
+
+  // Russia
+  "yandex.ru",
+  "mail.ru",
+
+  // Italy
+  "libero.it",
+
+  // Brazil
+  "uol.com.br",
+  "bol.com.br",
+];
+
+
+const isAllowedDomain = (email: string) => {
+  const domain = email.split("@")[1]?.toLowerCase();
+
+  return (
+    !!domain &&
+    (ALLOWED_DOMAINS.includes(domain) ||
+      domain.endsWith(".onmicrosoft.com"))
+  );
+};
+
+
+
 export function SignUpForm({
   className,
   ...props
@@ -37,6 +96,15 @@ export function SignUpForm({
 
     if (!captchaToken) {
       setError("Please complete the CAPTCHA challenge.");
+      setIsLoading(false);
+      return;
+    }
+
+    // 🔥 DOMAIN VALIDATION
+    if (!isAllowedDomain(email)) {
+      setError(
+        "Sign up with this email domain is not allowed. Please use an approved email address."
+      );
       setIsLoading(false);
       return;
     }
