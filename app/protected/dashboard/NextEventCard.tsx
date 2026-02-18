@@ -1,6 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
 
-export default async function NextEventCard({ userId }) {
+interface NextEventCardProps {
+  userId: string;
+}
+
+export default async function NextEventCard({ userId }: NextEventCardProps) {
   const supabase = await createClient();
 
   const { data } = await supabase
@@ -16,7 +20,9 @@ export default async function NextEventCard({ userId }) {
     .order("events(event_date)", { ascending: true })
     .limit(1);
 
-  const next = data?.[0]?.events;
+  // Handle the type issue by normalizing it. If TS/Supabase returns an array, grab the first element.
+  const eventData = data?.[0]?.events;
+  const next = Array.isArray(eventData) ? eventData[0] : eventData;
 
   return (
     <div className="bg-neutral-900 p-6 rounded-xl">

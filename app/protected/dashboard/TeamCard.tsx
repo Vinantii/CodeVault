@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 
-export default async function TeamCard({ userId }) {
+interface TeamCardProps {
+  userId: string;
+}
+
+export default async function TeamCard({ userId }: TeamCardProps) {
   const supabase = await createClient();
 
   const { data } = await supabase
@@ -10,11 +14,11 @@ export default async function TeamCard({ userId }) {
     .eq("user_id", userId)
     .single();
 
-  const team = data?.teams;
+  const teamData = data?.teams;
+  const team = Array.isArray(teamData) ? teamData[0] : teamData;
 
   return (
     <div className="bg-neutral-900 p-6 rounded-xl">
-
       <h2 className="text-neutral-400">
         Your Team
       </h2>
@@ -30,7 +34,6 @@ export default async function TeamCard({ userId }) {
           Not part of a team yet
         </p>
       )}
-
     </div>
   );
 }

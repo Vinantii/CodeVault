@@ -220,14 +220,24 @@ export function SignUpForm({
             </div>
           </div>
 
-          <div className="flex justify-center py-2">
-            <Turnstile
-              siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
-              onSuccess={(token) => setCaptchaToken(token)}
-              onError={() => setError("CAPTCHA validation failed")}
-              onExpire={() => setCaptchaToken(null)}
-              options={{ theme: 'dark' }}
-            />
+          <div className="space-y-3 pb-2">
+            <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#94A3B8]/40 ml-1">Identity Verification</label>
+            <div className="w-full bg-[#000000]/30 border border-[#1E293B] rounded-2xl overflow-hidden transition-all hover:border-[#EDCBA8]/20 flex justify-center py-2">
+              <div className="scale-[0.85] origin-center">
+                <Turnstile
+                  siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
+                  onSuccess={(token) => setCaptchaToken(token)}
+                  onError={() => setError("CAPTCHA validation failed")}
+                  onExpire={() => setCaptchaToken(null)}
+                  options={{
+                    theme: 'dark',
+                    size: 'normal',
+                    appearance: 'always'
+                  }}
+                  className="!max-w-full"
+                />
+              </div>
+            </div>
           </div>
 
           {error && (

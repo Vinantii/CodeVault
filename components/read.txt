@@ -1,0 +1,1 @@
+use ui folder for multiple effects that will be combined to make one section and use the components folder directly for main section code.
