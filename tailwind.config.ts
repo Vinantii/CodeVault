@@ -57,6 +57,19 @@ export default {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      keyframes: {
+        meteor: {
+          "0%": { transform: "translateX(0)", opacity: "1" },
+          "70%": { opacity: "1" },
+          "100%": {
+            transform: "translateX(1500px)",
+            opacity: "0",
+          },
+        },
+      },
+      animation: {
+        meteor: "meteor 5s linear infinite",
+      },
     },
   },
   plugins: [require("tailwindcss-animate")],

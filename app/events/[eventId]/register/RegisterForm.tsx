@@ -110,7 +110,7 @@ export default function RegisterForm({ event, profile }: Props) {
             .maybeSingle();
 
           if (findError) {
-            console.error("DEBUG: Supabase Find Error:", findError);
+            // console.error("DEBUG: Supabase Find Error:", findError);
             throw new Error(`Database error: ${findError.message}`);
           }
 
@@ -134,8 +134,6 @@ export default function RegisterForm({ event, profile }: Props) {
 
             throw new Error("Invalid team code. Please double check.");
           }
-
-          console.log("DEBUG: Found Team:", team.team_name, "(ID:", team.id, ")");
 
           // 2. Add Member
           const { error: joinError } = await supabase.from("team_members").insert({
@@ -267,8 +265,8 @@ export default function RegisterForm({ event, profile }: Props) {
               <button
                 onClick={() => setRegistrationMode("individual")}
                 className={`group flex flex-col items-center gap-3 p-6 rounded-2xl border transition-all duration-300 relative overflow-hidden ${registrationMode === "individual"
-                    ? "border-[#EDCBA8]/50 bg-[#EDCBA8]/5"
-                    : "border-[#1E293B] bg-[#000000]/50 hover:border-[#EDCBA8]/30"
+                  ? "border-[#EDCBA8]/50 bg-[#EDCBA8]/5"
+                  : "border-[#1E293B] bg-[#000000]/50 hover:border-[#EDCBA8]/30"
                   }`}
               >
                 <User size={24} className={`transition-colors duration-300 ${registrationMode === "individual" ? "text-[#EDCBA8]" : "text-[#94A3B8] group-hover:text-[#EDCBA8]"}`} />
@@ -279,8 +277,8 @@ export default function RegisterForm({ event, profile }: Props) {
               <button
                 onClick={() => setRegistrationMode("team")}
                 className={`group flex flex-col items-center gap-3 p-6 rounded-2xl border transition-all duration-300 relative overflow-hidden ${registrationMode === "team"
-                    ? "border-[#EDCBA8]/50 bg-[#EDCBA8]/5"
-                    : "border-[#1E293B] bg-[#000000]/50 hover:border-[#EDCBA8]/30"
+                  ? "border-[#EDCBA8]/50 bg-[#EDCBA8]/5"
+                  : "border-[#1E293B] bg-[#000000]/50 hover:border-[#EDCBA8]/30"
                   }`}
               >
                 <Users size={24} className={`transition-colors duration-300 ${registrationMode === "team" ? "text-[#EDCBA8]" : "text-[#94A3B8] group-hover:text-[#EDCBA8]"}`} />
@@ -302,8 +300,8 @@ export default function RegisterForm({ event, profile }: Props) {
                 <button
                   onClick={() => setTeamAction("create")}
                   className={`flex-1 py-3 text-xs font-bold uppercase tracking-widest rounded-lg transition-all duration-300 ${teamAction === "create"
-                      ? "bg-[#EDCBA8] text-black shadow-lg"
-                      : "text-[#94A3B8] hover:text-white hover:bg-[#1E293B]/50"
+                    ? "bg-[#EDCBA8] text-black shadow-lg"
+                    : "text-[#94A3B8] hover:text-white hover:bg-[#1E293B]/50"
                     }`}
                 >
                   Create Team
@@ -311,8 +309,8 @@ export default function RegisterForm({ event, profile }: Props) {
                 <button
                   onClick={() => setTeamAction("join")}
                   className={`flex-1 py-3 text-xs font-bold uppercase tracking-widest rounded-lg transition-all duration-300 ${teamAction === "join"
-                      ? "bg-[#EDCBA8] text-black shadow-lg"
-                      : "text-[#94A3B8] hover:text-white hover:bg-[#1E293B]/50"
+                    ? "bg-[#EDCBA8] text-black shadow-lg"
+                    : "text-[#94A3B8] hover:text-white hover:bg-[#1E293B]/50"
                     }`}
                 >
                   Join Team
