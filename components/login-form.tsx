@@ -22,11 +22,21 @@ export function LoginForm({
 
   const router = useRouter();
 
+  // ── Regex validators ──────────────────────────────────────────────────────
+  const EMAIL_REGEX = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/;
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     const supabase = createClient();
     setIsLoading(true);
     setError(null);
+
+    // ── Client-side regex validation ──────────────────────────────────────
+    if (!EMAIL_REGEX.test(email)) {
+      setError("Please enter a valid email address.");
+      setIsLoading(false);
+      return;
+    }
 
     if (!captchaToken) {
       setError("Please complete the CAPTCHA challenge.");

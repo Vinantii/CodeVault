@@ -16,11 +16,24 @@ export function UpdatePasswordForm({
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
+  // ── Regex validators ──────────────────────────────────────────────────────
+  // Min 12 chars, 1 uppercase, 1 lowercase, 1 digit, 1 special char (matches Supabase policy)
+  const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{12,}$/;
+
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     const supabase = createClient();
     setIsLoading(true);
     setError(null);
+
+    // ── Client-side regex validation ──────────────────────────────────────
+    if (!PASSWORD_REGEX.test(password)) {
+      setError(
+        "Password must be at least 12 characters and include an uppercase letter, a lowercase letter, a number, and a special character."
+      );
+      setIsLoading(false);
+      return;
+    }
 
     try {
       const { error } = await supabase.auth.updateUser({ password });

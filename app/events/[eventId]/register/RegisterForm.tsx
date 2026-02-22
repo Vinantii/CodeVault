@@ -18,6 +18,7 @@ export default function RegisterForm({ event, profile }: Props) {
   const [success, setSuccess] = useState(false);
   const [finalTeamCode, setFinalTeamCode] = useState<string | null>(null);
   const [pendingTeamCode, setPendingTeamCode] = useState("");
+  const [registerError, setRegisterError] = useState<string | null>(null);
 
   useEffect(() => {
     // Generate code ONLY on the client to avoid hydration mismatch
@@ -35,14 +36,35 @@ export default function RegisterForm({ event, profile }: Props) {
   const [teamName, setTeamName] = useState("");
   const [joinCode, setJoinCode] = useState("");
 
+  // ── Regex validators ──────────────────────────────────────────────────────
+  // Team name: letters, numbers, spaces, hyphens — 2 to 30 chars
+  const TEAM_NAME_REGEX = /^[a-zA-Z0-9\s\-]{2,30}$/;
+  // Join code: exactly 6 alphanumeric chars (upper or lower)
+  const JOIN_CODE_REGEX = /^[a-zA-Z0-9]{6}$/;
+
   const handleRegister = async () => {
     setLoading(true);
+    setRegisterError(null);
 
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
-      alert("Please login first");
+      setRegisterError("Please login first.");
       setLoading(false);
       return;
+    }
+
+    // ── Client-side regex validation ──────────────────────────────────────
+    if (registrationMode === "team") {
+      if (teamAction === "create" && teamName && !TEAM_NAME_REGEX.test(teamName.trim())) {
+        setRegisterError("Team name must be 2–30 characters and contain only letters, numbers, spaces, or hyphens.");
+        setLoading(false);
+        return;
+      }
+      if (teamAction === "join" && !JOIN_CODE_REGEX.test(joinCode.trim())) {
+        setRegisterError("Team code must be exactly 6 alphanumeric characters.");
+        setLoading(false);
+        return;
+      }
     }
 
     try {
@@ -165,7 +187,7 @@ export default function RegisterForm({ event, profile }: Props) {
       }, 3000);
 
     } catch (err: any) {
-      alert(err.message);
+      setRegisterError(err.message);
     } finally {
       setLoading(false);
     }
@@ -362,6 +384,11 @@ export default function RegisterForm({ event, profile }: Props) {
         {/* FOOTER ACTION */}
         <div className="fixed bottom-8 left-0 right-0 px-6 flex justify-center z-50 pointer-events-none">
           <div className="w-full max-w-2xl pointer-events-auto">
+            {registerError && (
+              <div className="mb-3 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-[11px] text-center font-medium animate-in fade-in slide-in-from-top-2">
+                {registerError}
+              </div>
+            )}
             <button
               onClick={handleRegister}
               disabled={loading}

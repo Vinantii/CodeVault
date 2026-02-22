@@ -9,6 +9,9 @@ export default function OnboardingPage() {
   const supabase = createClient();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
 
   const [form, setForm] = useState({
     full_name: "",
@@ -18,8 +21,22 @@ export default function OnboardingPage() {
     year_of_study: "",
   });
 
+  // ── Regex validators ──────────────────────────────────────────────────────
+  // Only letters and spaces (2–60 chars)
+  const FULL_NAME_REGEX = /^[a-zA-Z\s]{2,60}$/;
+  // Exactly 10 digits, starting with 6–9 (Indian mobile)
+  const PHONE_REGEX = /^[6-9]\d{9}$/;
+  // Letters, spaces, hyphens, dots, ampersands (institution/dept names)
+  const TEXT_FIELD_REGEX = /^[a-zA-Z0-9\s\-&.,()]{2,100}$/;
+  // Accepts: 1, 2, ... 6  OR  1st, 2nd, 3rd, 4th, 5th, 6th
+  const YEAR_REGEX = /^([1-6]|[1-6](st|nd|rd|th))$/i;
+
   const submit = async () => {
+    // Block if per-field errors exist
+    if (nameError || phoneError) return;
+
     setLoading(true);
+    setFormError(null);
 
     // 1. Get Current User
     const { data: { user }, error: authError } = await supabase.auth.getUser();
@@ -30,9 +47,33 @@ export default function OnboardingPage() {
       return;
     }
 
-    // 2. Validate inputs
-    if (!form.full_name.trim()) {
-      alert("Full Name is required");
+    // 2. Validate inputs with regex
+    if (!form.full_name.trim() || !FULL_NAME_REGEX.test(form.full_name.trim())) {
+      setFormError("Full name must be 2–60 characters and contain only letters and spaces.");
+      setLoading(false);
+      return;
+    }
+
+    if (form.phone && !PHONE_REGEX.test(form.phone.trim())) {
+      setFormError("Enter a valid Indian phone number (e.g. 9876543210 or +919876543210).");
+      setLoading(false);
+      return;
+    }
+
+    if (form.college_name && !TEXT_FIELD_REGEX.test(form.college_name.trim())) {
+      setFormError("College name contains invalid characters.");
+      setLoading(false);
+      return;
+    }
+
+    if (form.department && !TEXT_FIELD_REGEX.test(form.department.trim())) {
+      setFormError("Department name contains invalid characters.");
+      setLoading(false);
+      return;
+    }
+
+    if (form.year_of_study && !YEAR_REGEX.test(form.year_of_study.trim())) {
+      setFormError("Year of study must be a number (1–6) or ordinal (1st, 2nd, 3rd…).");
       setLoading(false);
       return;
     }
@@ -53,7 +94,7 @@ export default function OnboardingPage() {
 
     if (error) {
       console.error("Onboarding Error:", error);
-      alert(error.message);
+      setFormError(error.message);
       setLoading(false);
       return;
     }
@@ -110,11 +151,26 @@ export default function OnboardingPage() {
                 <input
                   type="text"
                   placeholder="John Doe"
-                  className="w-full bg-[#000000]/50 border border-[#1E293B] rounded-2xl py-4 pl-11 pr-4 text-white text-sm placeholder-[#94A3B8]/10 focus:outline-none focus:border-[#EDCBA8]/30 focus:ring-4 focus:ring-[#EDCBA8]/5 transition-all"
+                  className={`w-full bg-[#000000]/50 border rounded-2xl py-4 pl-11 pr-4 text-white text-sm placeholder-[#94A3B8]/10 focus:outline-none focus:ring-4 focus:ring-[#EDCBA8]/5 transition-all ${nameError
+                      ? "border-red-500/50 focus:border-red-500/50"
+                      : "border-[#1E293B] focus:border-[#EDCBA8]/30"
+                    }`}
                   value={form.full_name}
-                  onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setForm({ ...form, full_name: val });
+                    // Validate: letters and spaces only
+                    if (val && /[^a-zA-Z\s]/.test(val)) {
+                      setNameError("Name can only contain letters and spaces.");
+                    } else {
+                      setNameError(null);
+                    }
+                  }}
                 />
               </div>
+              {nameError && (
+                <p className="text-red-400 text-[10px] ml-1 mt-1 font-medium">{nameError}</p>
+              )}
             </div>
 
             <div className="grid md:grid-cols-2 gap-6">
@@ -127,12 +183,29 @@ export default function OnboardingPage() {
                   </div>
                   <input
                     type="tel"
-                    placeholder="+91..."
-                    className="w-full bg-[#000000]/50 border border-[#1E293B] rounded-2xl py-4 pl-11 pr-4 text-white text-sm placeholder-[#94A3B8]/10 focus:outline-none focus:border-[#EDCBA8]/30 focus:ring-4 focus:ring-[#EDCBA8]/5 transition-all"
+                    placeholder="9876543210"
+                    maxLength={10}
+                    inputMode="numeric"
+                    className={`w-full bg-[#000000]/50 border rounded-2xl py-4 pl-11 pr-4 text-white text-sm placeholder-[#94A3B8]/10 focus:outline-none focus:ring-4 focus:ring-[#EDCBA8]/5 transition-all ${phoneError
+                        ? "border-red-500/50 focus:border-red-500/50"
+                        : "border-[#1E293B] focus:border-[#EDCBA8]/30"
+                      }`}
                     value={form.phone}
-                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setForm({ ...form, phone: val });
+                      // Validate: digits only
+                      if (val && /\D/.test(val)) {
+                        setPhoneError("Phone number can only contain digits (0–9).");
+                      } else {
+                        setPhoneError(null);
+                      }
+                    }}
                   />
                 </div>
+                {phoneError && (
+                  <p className="text-red-400 text-[10px] ml-1 mt-1 font-medium">{phoneError}</p>
+                )}
               </div>
 
               {/* --- College --- */}
@@ -188,6 +261,13 @@ export default function OnboardingPage() {
                 </div>
               </div>
             </div>
+
+            {/* --- Error Message --- */}
+            {formError && (
+              <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-[11px] text-center font-medium animate-in fade-in slide-in-from-top-2">
+                {formError}
+              </div>
+            )}
 
             {/* --- Action Button --- */}
             <button
